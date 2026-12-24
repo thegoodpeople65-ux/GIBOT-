@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIBOT Business Assistant</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0d0f12">
+<script>
+/* GIBOT reference data: world currencies (with symbols) and countries (with flags + dial codes) */
+const CURRENCIES=[{"code":"USD","name":"US Dollar","symbol":"$","rate":1},{"code":"GBP","name":"British Pound","symbol":"£","rate":0.781844},{"code":"ZMW","name":"Zambian Kwacha","symbol":"K","rate":22.310573},{"code":"AFN","name":"Afghan Afghani","symbol":"؋","rate":67.134077},{"code":"ALL","name":"Albanian Lek","symbol":"ALL","rate":83.745431},{"code":"DZD","name":"Algerian Dinar","symbol":"DZD","rate":140.256318},{"code":"AOA","name":"Angolan Kwanza","symbol":"Kz","rate":926.863645},{"code":"ARS","name":"Argentine Peso","symbol":"$","rate":1627.707},{"code":"AMD","name":"Armenian Dram","symbol":"֏","rate":357.53336},{"code":"AWG","name":"Aruban Florin","symbol":"AWG","rate":1.79},{"code":"AUD","name":"Australian Dollar","symbol":"$","rate":1.538218},{"code":"AZN","name":"Azerbaijani Manat","symbol":"₼","rate":1.701097},{"code":"BSD","name":"Bahamian Dollar","symbol":"$","rate":1},{"code":"BHD","name":"Bahraini Dinar","symbol":"BHD","rate":0.376},{"code":"BDT","name":"Bangladeshi Taka","symbol":"৳","rate":125.143332},{"code":"BBD","name":"Barbadian Dollar","symbol":"$","rate":2},{"code":"BYN","name":"Belarusian Ruble","symbol":"BYN","rate":3.024035},{"code":"BZD","name":"Belize Dollar","symbol":"$","rate":2},{"code":"BMD","name":"Bermudan Dollar","symbol":"$","rate":1},{"code":"BTN","name":"Bhutanese Ngultrum","symbol":"BTN","rate":92.823167},{"code":"BOB","name":"Bolivian Boliviano","symbol":"Bs","rate":11.764478},{"code":"BAM","name":"Bosnia-Herzegovina Convertible Mark","symbol":"KM","rate":1.827464},{"code":"BWP","name":"Botswanan Pula","symbol":"P","rate":14.632556},{"code":"BRL","name":"Brazilian Real","symbol":"R$","rate":5.658796},{"code":"BND","name":"Brunei Dollar","symbol":"$","rate":1.300751},{"code":"BGN","name":"Bulgarian Lev","symbol":"BGN","rate":1.827464},{"code":"BIF","name":"Burundian Franc","symbol":"BIF","rate":3015.591805},{"code":"KHR","name":"Cambodian Riel","symbol":"៛","rate":4079.988634},{"code":"CAD","name":"Canadian Dollar","symbol":"$","rate":1.434747},{"code":"CVE","name":"Cape Verdean Escudo","symbol":"CVE","rate":103.02801},{"code":"XCG","name":"Caribbean guilder","symbol":"Cg","rate":1.79},{"code":"KYD","name":"Cayman Islands Dollar","symbol":"$","rate":0.833333},{"code":"XAF","name":"Central African CFA Franc","symbol":"FCFA","rate":612.904768},{"code":"XPF","name":"CFP Franc","symbol":"CFPF","rate":111.499918},{"code":"CLP","name":"Chilean Peso","symbol":"$","rate":1004.326711},{"code":"CNY","name":"Chinese Yuan","symbol":"¥","rate":6.712404},{"code":"COP","name":"Colombian Peso","symbol":"$","rate":3446.080458},{"code":"KMF","name":"Comorian Franc","symbol":"CF","rate":459.678576},{"code":"CDF","name":"Congolese Franc","symbol":"CDF","rate":2306.930246},{"code":"CRC","name":"Costa Rican Colón","symbol":"₡","rate":442.809323},{"code":"HRK","name":"Croatian Kuna","symbol":"kn","rate":7.03999},{"code":"CUC","name":"Cuban Convertible Peso","symbol":"$","rate":1},{"code":"CUP","name":"Cuban Peso","symbol":"$","rate":24},{"code":"CZK","name":"Czech Koruna","symbol":"Kč","rate":22.851758},{"code":"DKK","name":"Danish Krone","symbol":"kr","rate":6.989144},{"code":"DJF","name":"Djiboutian Franc","symbol":"DJF","rate":177.721},{"code":"DOP","name":"Dominican Peso","symbol":"$","rate":61.286579},{"code":"XCD","name":"East Caribbean Dollar","symbol":"$","rate":2.7},{"code":"EGP","name":"Egyptian Pound","symbol":"E£","rate":53.82674},{"code":"ERN","name":"Eritrean Nakfa","symbol":"ERN","rate":15},{"code":"ETB","name":"Ethiopian Birr","symbol":"ETB","rate":161.598349},{"code":"EUR","name":"Euro","symbol":"€","rate":0.934368},{"code":"FKP","name":"Falkland Islands Pound","symbol":"£","rate":0.781844},{"code":"FJD","name":"Fijian Dollar","symbol":"$","rate":2.32518},{"code":"GMD","name":"Gambian Dalasi","symbol":"GMD","rate":74.805047},{"code":"GEL","name":"Georgian Lari","symbol":"₾","rate":2.583798},{"code":"GHS","name":"Ghanaian Cedi","symbol":"GH₵","rate":12.037924},{"code":"GIP","name":"Gibraltar Pound","symbol":"£","rate":0.781844},{"code":"GTQ","name":"Guatemalan Quetzal","symbol":"Q","rate":7.659962},{"code":"GNF","name":"Guinean Franc","symbol":"FG","rate":8919.756318},{"code":"GYD","name":"Guyanaese Dollar","symbol":"$","rate":209.522093},{"code":"HTG","name":"Haitian Gourde","symbol":"HTG","rate":131.227485},{"code":"HNL","name":"Honduran Lempira","symbol":"L","rate":26.884842},{"code":"HKD","name":"Hong Kong Dollar","symbol":"$","rate":7.833701},{"code":"HUF","name":"Hungarian Forint","symbol":"Ft","rate":342.877642},{"code":"ISK","name":"Icelandic Króna","symbol":"kr","rate":127.162813},{"code":"INR","name":"Indian Rupee","symbol":"₹","rate":92.819297},{"code":"IDR","name":"Indonesian Rupiah","symbol":"Rp","rate":18424.27489},{"code":"IRR","name":"Iranian Rial","symbol":"IRR","rate":1900078.089994},{"code":"IQD","name":"Iraqi Dinar","symbol":"IQD","rate":1512.71748},{"code":"ILS","name":"Israeli New Shekel","symbol":"₪","rate":3.335905},{"code":"JMD","name":"Jamaican Dollar","symbol":"$","rate":158.361673},{"code":"JPY","name":"Japanese Yen","symbol":"¥","rate":161.641948},{"code":"JOD","name":"Jordanian Dinar","symbol":"JOD","rate":0.709},{"code":"KZT","name":"Kazakhstani Tenge","symbol":"₸","rate":463.537126},{"code":"KES","name":"Kenyan Shilling","symbol":"KES","rate":130.266726},{"code":"KWD","name":"Kuwaiti Dinar","symbol":"KWD","rate":0.312186},{"code":"KGS","name":"Kyrgyz Som","symbol":"⃀","rate":87.463304},{"code":"LAK","name":"Laotian Kip","symbol":"₭","rate":22457.187465},{"code":"LBP","name":"Lebanese Pound","symbol":"L£","rate":89500},{"code":"LSL","name":"Lesotho Loti","symbol":"LSL","rate":17.813042},{"code":"LRD","name":"Liberian Dollar","symbol":"$","rate":161.559784},{"code":"LYD","name":"Libyan Dinar","symbol":"LYD","rate":6.546134},{"code":"MOP","name":"Macanese Pataca","symbol":"MOP","rate":8.068657},{"code":"MKD","name":"Macedonian Denar","symbol":"MKD","rate":57.432054},{"code":"MGA","name":"Malagasy Ariary","symbol":"Ar","rate":4622.930574},{"code":"MWK","name":"Malawian Kwacha","symbol":"MWK","rate":1742.886064},{"code":"MYR","name":"Malaysian Ringgit","symbol":"RM","rate":4.17575},{"code":"MVR","name":"Maldivian Rufiyaa","symbol":"MVR","rate":15.449779},{"code":"MRU","name":"Mauritanian Ouguiya","symbol":"MRU","rate":41.000126},{"code":"MUR","name":"Mauritian Rupee","symbol":"Rs","rate":47.366468},{"code":"MXN","name":"Mexican Peso","symbol":"$","rate":19.964313},{"code":"MDL","name":"Moldovan Leu","symbol":"MDL","rate":18.678365},{"code":"MNT","name":"Mongolian Tugrik","symbol":"₮","rate":3614.335358},{"code":"MAD","name":"Moroccan Dirham","symbol":"MAD","rate":10.32124},{"code":"MZN","name":"Mozambican Metical","symbol":"MZN","rate":63.71879},{"code":"MMK","name":"Myanmar Kyat","symbol":"K","rate":2099.716055},{"code":"NAD","name":"Namibian Dollar","symbol":"$","rate":17.813042},{"code":"NPR","name":"Nepalese Rupee","symbol":"Rs","rate":148.517067},{"code":"ANG","name":"Netherlands Antillean Guilder","symbol":"ANG","rate":1.79},{"code":"TWD","name":"New Taiwan Dollar","symbol":"$","rate":33.103167},{"code":"NZD","name":"New Zealand Dollar","symbol":"$","rate":1.856703},{"code":"NIO","name":"Nicaraguan Córdoba","symbol":"C$","rate":36.820164},{"code":"NGN","name":"Nigerian Naira","symbol":"₦","rate":1398.160694},{"code":"KPW","name":"North Korean Won","symbol":"₩","rate":1},{"code":"NOK","name":"Norwegian Krone","symbol":"kr","rate":9.924805},{"code":"OMR","name":"Omani Rial","symbol":"OMR","rate":0.384497},{"code":"PKR","name":"Pakistani Rupee","symbol":"Rs","rate":276.525653},{"code":"PAB","name":"Panamanian Balboa","symbol":"PAB","rate":1},{"code":"PGK","name":"Papua New Guinean Kina","symbol":"PGK","rate":4.547257},{"code":"PYG","name":"Paraguayan Guarani","symbol":"₲","rate":6243.142902},{"code":"PEN","name":"Peruvian Sol","symbol":"PEN","rate":3.483958},{"code":"PHP","name":"Philippine Peso","symbol":"₱","rate":64.272814},{"code":"PLN","name":"Polish Zloty","symbol":"zł","rate":4.147144},{"code":"QAR","name":"Qatari Riyal","symbol":"QAR","rate":3.64},{"code":"RON","name":"Romanian Leu","symbol":"lei","rate":4.999206},{"code":"RUB","name":"Russian Ruble","symbol":"₽","rate":82.667452},{"code":"RWF","name":"Rwandan Franc","symbol":"RF","rate":1482.090012},{"code":"SVC","name":"Salvadoran Colón","symbol":"SVC","rate":1},{"code":"WST","name":"Samoan Tala","symbol":"WST","rate":2.823049},{"code":"STN","name":"São Tomé & Príncipe Dobra","symbol":"Db","rate":22.891999},{"code":"SAR","name":"Saudi Riyal","symbol":"SAR","rate":3.75},{"code":"RSD","name":"Serbian Dinar","symbol":"RSD","rate":110.112022},{"code":"SCR","name":"Seychellois Rupee","symbol":"SCR","rate":14.350438},{"code":"SLE","name":"Sierra Leonean Leone","symbol":"SLE","rate":22.98233},{"code":"SLL","name":"Sierra Leonean Leone (1964—2022)","symbol":"SLL","rate":22982.330157},{"code":"SGD","name":"Singapore Dollar","symbol":"$","rate":1.300751},{"code":"SBD","name":"Solomon Islands Dollar","symbol":"$","rate":8.100525},{"code":"SOS","name":"Somali Shilling","symbol":"SOS","rate":571.086632},{"code":"ZAR","name":"South African Rand","symbol":"R","rate":17.813021},{"code":"KRW","name":"South Korean Won","symbol":"₩","rate":1337.544435},{"code":"SSP","name":"South Sudanese Pound","symbol":"£","rate":6000.266248},{"code":"XDR","name":"Special Drawing Rights","symbol":"XDR","rate":0.752085},{"code":"LKR","name":"Sri Lankan Rupee","symbol":"Rs","rate":333.212405},{"code":"SHP","name":"St. Helena Pound","symbol":"£","rate":0.781844},{"code":"XSU","name":"Sucre","symbol":"XSU","rate":1},{"code":"SDG","name":"Sudanese Pound","symbol":"SDG","rate":449.238456},{"code":"SRD","name":"Surinamese Dollar","symbol":"$","rate":37.500695},{"code":"SZL","name":"Swazi Lilangeni","symbol":"SZL","rate":17.813042},{"code":"SEK","name":"Swedish Krona","symbol":"kr","rate":10.512016},{"code":"CHF","name":"Swiss Franc","symbol":"CHF","rate":0.864931},{"code":"SYP","name":"Syrian Pound","symbol":"£","rate":121.439435},{"code":"TJS","name":"Tajikistani Somoni","symbol":"TJS","rate":9.277076},{"code":"TZS","name":"Tanzanian Shilling","symbol":"TZS","rate":2773.963819},{"code":"THB","name":"Thai Baht","symbol":"฿","rate":34.071202},{"code":"TOP","name":"Tongan Paʻanga","symbol":"T$","rate":2.435585},{"code":"TTD","name":"Trinidad & Tobago Dollar","symbol":"$","rate":6.778765},{"code":"TND","name":"Tunisian Dinar","symbol":"TND","rate":3.110854},{"code":"TRY","name":"Turkish Lira","symbol":"₺","rate":51.483968},{"code":"TMT","name":"Turkmenistani Manat","symbol":"TMT","rate":3.500005},{"code":"UGX","name":"Ugandan Shilling","symbol":"UGX","rate":4130.581936},{"code":"UAH","name":"Ukrainian Hryvnia","symbol":"₴","rate":45.232066},{"code":"AED","name":"United Arab Emirates Dirham","symbol":"AED","rate":3.6725},{"code":"UYU","name":"Uruguayan Peso","symbol":"$","rate":41.599325},{"code":"UZS","name":"Uzbekistani Som","symbol":"UZS","rate":12010.640488},{"code":"VUV","name":"Vanuatu Vatu","symbol":"VUV","rate":123.640072},{"code":"VES","name":"Venezuelan Bolívar","symbol":"VES","rate":948.9664},{"code":"VND","name":"Vietnamese Dong","symbol":"₫","rate":26071.876599},{"code":"XOF","name":"West African CFA Franc","symbol":"FCFA","rate":612.904768},{"code":"YER","name":"Yemeni Rial","symbol":"YER","rate":236.67584},{"code":"ZWL","name":"Zimbabwean Dollar (2009–2024)","symbol":"ZWL","rate":26.3479},{"code":"ZWG","name":"Zimbabwean Gold","symbol":"ZWG","rate":26.3479}];
+const COUNTRIES=[{"cc":"AF","name":"Afghanistan","dial":"+93","flag":"🇦🇫"},{"cc":"AX","name":"Åland Islands","dial":"+358","flag":"🇦🇽"},{"cc":"AL","name":"Albania","dial":"+355","flag":"🇦🇱"},{"cc":"DZ","name":"Algeria","dial":"+213","flag":"🇩🇿"},{"cc":"AS","name":"American Samoa","dial":"+1684","flag":"🇦🇸"},{"cc":"AD","name":"Andorra","dial":"+376","flag":"🇦🇩"},{"cc":"AO","name":"Angola","dial":"+244","flag":"🇦🇴"},{"cc":"AI","name":"Anguilla","dial":"+1264","flag":"🇦🇮"},{"cc":"AQ","name":"Antarctica","dial":"+672","flag":"🇦🇶"},{"cc":"AG","name":"Antigua & Barbuda","dial":"+1268","flag":"🇦🇬"},{"cc":"AR","name":"Argentina","dial":"+54","flag":"🇦🇷"},{"cc":"AM","name":"Armenia","dial":"+374","flag":"🇦🇲"},{"cc":"AW","name":"Aruba","dial":"+297","flag":"🇦🇼"},{"cc":"AU","name":"Australia","dial":"+61","flag":"🇦🇺"},{"cc":"AT","name":"Austria","dial":"+43","flag":"🇦🇹"},{"cc":"AZ","name":"Azerbaijan","dial":"+994","flag":"🇦🇿"},{"cc":"BS","name":"Bahamas","dial":"+1242","flag":"🇧🇸"},{"cc":"BH","name":"Bahrain","dial":"+973","flag":"🇧🇭"},{"cc":"BD","name":"Bangladesh","dial":"+880","flag":"🇧🇩"},{"cc":"BB","name":"Barbados","dial":"+1246","flag":"🇧🇧"},{"cc":"BY","name":"Belarus","dial":"+375","flag":"🇧🇾"},{"cc":"BE","name":"Belgium","dial":"+32","flag":"🇧🇪"},{"cc":"BZ","name":"Belize","dial":"+501","flag":"🇧🇿"},{"cc":"BJ","name":"Benin","dial":"+229","flag":"🇧🇯"},{"cc":"BM","name":"Bermuda","dial":"+1441","flag":"🇧🇲"},{"cc":"BT","name":"Bhutan","dial":"+975","flag":"🇧🇹"},{"cc":"BO","name":"Bolivia","dial":"+591","flag":"🇧🇴"},{"cc":"BA","name":"Bosnia & Herzegovina","dial":"+387","flag":"🇧🇦"},{"cc":"BW","name":"Botswana","dial":"+267","flag":"🇧🇼"},{"cc":"BV","name":"Bouvet Island","dial":"+47","flag":"🇧🇻"},{"cc":"BR","name":"Brazil","dial":"+55","flag":"🇧🇷"},{"cc":"IO","name":"British Indian Ocean Territory","dial":"+246","flag":"🇮🇴"},{"cc":"VG","name":"British Virgin Islands","dial":"+1284","flag":"🇻🇬"},{"cc":"BN","name":"Brunei","dial":"+673","flag":"🇧🇳"},{"cc":"BG","name":"Bulgaria","dial":"+359","flag":"🇧🇬"},{"cc":"BF","name":"Burkina Faso","dial":"+226","flag":"🇧🇫"},{"cc":"BI","name":"Burundi","dial":"+257","flag":"🇧🇮"},{"cc":"KH","name":"Cambodia","dial":"+855","flag":"🇰🇭"},{"cc":"CM","name":"Cameroon","dial":"+237","flag":"🇨🇲"},{"cc":"CA","name":"Canada","dial":"+1","flag":"🇨🇦"},{"cc":"CV","name":"Cape Verde","dial":"+238","flag":"🇨🇻"},{"cc":"BQ","name":"Caribbean Netherlands","dial":"+599","flag":"🇧🇶"},{"cc":"KY","name":"Cayman Islands","dial":"+1345","flag":"🇰🇾"},{"cc":"CF","name":"Central African Republic","dial":"+236","flag":"🇨🇫"},{"cc":"TD","name":"Chad","dial":"+235","flag":"🇹🇩"},{"cc":"CL","name":"Chile","dial":"+56","flag":"🇨🇱"},{"cc":"CN","name":"China","dial":"+86","flag":"🇨🇳"},{"cc":"CX","name":"Christmas Island","dial":"+61","flag":"🇨🇽"},{"cc":"CC","name":"Cocos (Keeling) Islands","dial":"+61","flag":"🇨🇨"},{"cc":"CO","name":"Colombia","dial":"+57","flag":"🇨🇴"},{"cc":"KM","name":"Comoros","dial":"+269","flag":"🇰🇲"},{"cc":"CG","name":"Congo - Brazzaville","dial":"+242","flag":"🇨🇬"},{"cc":"CD","name":"Congo - Kinshasa","dial":"+243","flag":"🇨🇩"},{"cc":"CK","name":"Cook Islands","dial":"+682","flag":"🇨🇰"},{"cc":"CR","name":"Costa Rica","dial":"+506","flag":"🇨🇷"},{"cc":"CI","name":"Côte d’Ivoire","dial":"+225","flag":"🇨🇮"},{"cc":"HR","name":"Croatia","dial":"+385","flag":"🇭🇷"},{"cc":"CU","name":"Cuba","dial":"+53","flag":"🇨🇺"},{"cc":"CW","name":"Curaçao","dial":"+599","flag":"🇨🇼"},{"cc":"CY","name":"Cyprus","dial":"+357","flag":"🇨🇾"},{"cc":"CZ","name":"Czechia","dial":"+420","flag":"🇨🇿"},{"cc":"DK","name":"Denmark","dial":"+45","flag":"🇩🇰"},{"cc":"DJ","name":"Djibouti","dial":"+253","flag":"🇩🇯"},{"cc":"DM","name":"Dominica","dial":"+1767","flag":"🇩🇲"},{"cc":"DO","name":"Dominican Republic","dial":"+1809","flag":"🇩🇴"},{"cc":"EC","name":"Ecuador","dial":"+593","flag":"🇪🇨"},{"cc":"EG","name":"Egypt","dial":"+20","flag":"🇪🇬"},{"cc":"SV","name":"El Salvador","dial":"+503","flag":"🇸🇻"},{"cc":"GQ","name":"Equatorial Guinea","dial":"+240","flag":"🇬🇶"},{"cc":"ER","name":"Eritrea","dial":"+291","flag":"🇪🇷"},{"cc":"EE","name":"Estonia","dial":"+372","flag":"🇪🇪"},{"cc":"SZ","name":"Eswatini","dial":"+268","flag":"🇸🇿"},{"cc":"ET","name":"Ethiopia","dial":"+251","flag":"🇪🇹"},{"cc":"FK","name":"Falkland Islands","dial":"+500","flag":"🇫🇰"},{"cc":"FO","name":"Faroe Islands","dial":"+298","flag":"🇫🇴"},{"cc":"FJ","name":"Fiji","dial":"+679","flag":"🇫🇯"},{"cc":"FI","name":"Finland","dial":"+358","flag":"🇫🇮"},{"cc":"FR","name":"France","dial":"+33","flag":"🇫🇷"},{"cc":"GF","name":"French Guiana","dial":"+594","flag":"🇬🇫"},{"cc":"PF","name":"French Polynesia","dial":"+689","flag":"🇵🇫"},{"cc":"TF","name":"French Southern Territories","dial":"+262","flag":"🇹🇫"},{"cc":"GA","name":"Gabon","dial":"+241","flag":"🇬🇦"},{"cc":"GM","name":"Gambia","dial":"+220","flag":"🇬🇲"},{"cc":"GE","name":"Georgia","dial":"+995","flag":"🇬🇪"},{"cc":"DE","name":"Germany","dial":"+49","flag":"🇩🇪"},{"cc":"GH","name":"Ghana","dial":"+233","flag":"🇬🇭"},{"cc":"GI","name":"Gibraltar","dial":"+350","flag":"🇬🇮"},{"cc":"GR","name":"Greece","dial":"+30","flag":"🇬🇷"},{"cc":"GL","name":"Greenland","dial":"+299","flag":"🇬🇱"},{"cc":"GD","name":"Grenada","dial":"+1473","flag":"🇬🇩"},{"cc":"GP","name":"Guadeloupe","dial":"+590","flag":"🇬🇵"},{"cc":"GU","name":"Guam","dial":"+1671","flag":"🇬🇺"},{"cc":"GT","name":"Guatemala","dial":"+502","flag":"🇬🇹"},{"cc":"GG","name":"Guernsey","dial":"+44","flag":"🇬🇬"},{"cc":"GN","name":"Guinea","dial":"+224","flag":"🇬🇳"},{"cc":"GW","name":"Guinea-Bissau","dial":"+245","flag":"🇬🇼"},{"cc":"GY","name":"Guyana","dial":"+592","flag":"🇬🇾"},{"cc":"HT","name":"Haiti","dial":"+509","flag":"🇭🇹"},{"cc":"HM","name":"Heard & McDonald Islands","dial":"+672","flag":"🇭🇲"},{"cc":"HN","name":"Honduras","dial":"+504","flag":"🇭🇳"},{"cc":"HK","name":"Hong Kong SAR China","dial":"+852","flag":"🇭🇰"},{"cc":"HU","name":"Hungary","dial":"+36","flag":"🇭🇺"},{"cc":"IS","name":"Iceland","dial":"+354","flag":"🇮🇸"},{"cc":"IN","name":"India","dial":"+91","flag":"🇮🇳"},{"cc":"ID","name":"Indonesia","dial":"+62","flag":"🇮🇩"},{"cc":"IR","name":"Iran","dial":"+98","flag":"🇮🇷"},{"cc":"IQ","name":"Iraq","dial":"+964","flag":"🇮🇶"},{"cc":"IE","name":"Ireland","dial":"+353","flag":"🇮🇪"},{"cc":"IM","name":"Isle of Man","dial":"+44","flag":"🇮🇲"},{"cc":"IL","name":"Israel","dial":"+972","flag":"🇮🇱"},{"cc":"IT","name":"Italy","dial":"+39","flag":"🇮🇹"},{"cc":"JM","name":"Jamaica","dial":"+1876","flag":"🇯🇲"},{"cc":"JP","name":"Japan","dial":"+81","flag":"🇯🇵"},{"cc":"JE","name":"Jersey","dial":"+44","flag":"🇯🇪"},{"cc":"JO","name":"Jordan","dial":"+962","flag":"🇯🇴"},{"cc":"KZ","name":"Kazakhstan","dial":"+7","flag":"🇰🇿"},{"cc":"KE","name":"Kenya","dial":"+254","flag":"🇰🇪"},{"cc":"KI","name":"Kiribati","dial":"+686","flag":"🇰🇮"},{"cc":"KW","name":"Kuwait","dial":"+965","flag":"🇰🇼"},{"cc":"KG","name":"Kyrgyzstan","dial":"+996","flag":"🇰🇬"},{"cc":"LA","name":"Laos","dial":"+856","flag":"🇱🇦"},{"cc":"LV","name":"Latvia","dial":"+371","flag":"🇱🇻"},{"cc":"LB","name":"Lebanon","dial":"+961","flag":"🇱🇧"},{"cc":"LS","name":"Lesotho","dial":"+266","flag":"🇱🇸"},{"cc":"LR","name":"Liberia","dial":"+231","flag":"🇱🇷"},{"cc":"LY","name":"Libya","dial":"+218","flag":"🇱🇾"},{"cc":"LI","name":"Liechtenstein","dial":"+423","flag":"🇱🇮"},{"cc":"LT","name":"Lithuania","dial":"+370","flag":"🇱🇹"},{"cc":"LU","name":"Luxembourg","dial":"+352","flag":"🇱🇺"},{"cc":"MO","name":"Macao SAR China","dial":"+853","flag":"🇲🇴"},{"cc":"MG","name":"Madagascar","dial":"+261","flag":"🇲🇬"},{"cc":"MW","name":"Malawi","dial":"+265","flag":"🇲🇼"},{"cc":"MY","name":"Malaysia","dial":"+60","flag":"🇲🇾"},{"cc":"MV","name":"Maldives","dial":"+960","flag":"🇲🇻"},{"cc":"ML","name":"Mali","dial":"+223","flag":"🇲🇱"},{"cc":"MT","name":"Malta","dial":"+356","flag":"🇲🇹"},{"cc":"MH","name":"Marshall Islands","dial":"+692","flag":"🇲🇭"},{"cc":"MQ","name":"Martinique","dial":"+596","flag":"🇲🇶"},{"cc":"MR","name":"Mauritania","dial":"+222","flag":"🇲🇷"},{"cc":"MU","name":"Mauritius","dial":"+230","flag":"🇲🇺"},{"cc":"YT","name":"Mayotte","dial":"+262","flag":"🇾🇹"},{"cc":"MX","name":"Mexico","dial":"+52","flag":"🇲🇽"},{"cc":"FM","name":"Micronesia","dial":"+691","flag":"🇫🇲"},{"cc":"MD","name":"Moldova","dial":"+373","flag":"🇲🇩"},{"cc":"MC","name":"Monaco","dial":"+377","flag":"🇲🇨"},{"cc":"MN","name":"Mongolia","dial":"+976","flag":"🇲🇳"},{"cc":"ME","name":"Montenegro","dial":"+382","flag":"🇲🇪"},{"cc":"MS","name":"Montserrat","dial":"+1664","flag":"🇲🇸"},{"cc":"MA","name":"Morocco","dial":"+212","flag":"🇲🇦"},{"cc":"MZ","name":"Mozambique","dial":"+258","flag":"🇲🇿"},{"cc":"MM","name":"Myanmar (Burma)","dial":"+95","flag":"🇲🇲"},{"cc":"NA","name":"Namibia","dial":"+264","flag":"🇳🇦"},{"cc":"NR","name":"Nauru","dial":"+674","flag":"🇳🇷"},{"cc":"NP","name":"Nepal","dial":"+977","flag":"🇳🇵"},{"cc":"NL","name":"Netherlands","dial":"+31","flag":"🇳🇱"},{"cc":"NC","name":"New Caledonia","dial":"+687","flag":"🇳🇨"},{"cc":"NZ","name":"New Zealand","dial":"+64","flag":"🇳🇿"},{"cc":"NI","name":"Nicaragua","dial":"+505","flag":"🇳🇮"},{"cc":"NE","name":"Niger","dial":"+227","flag":"🇳🇪"},{"cc":"NG","name":"Nigeria","dial":"+234","flag":"🇳🇬"},{"cc":"NU","name":"Niue","dial":"+683","flag":"🇳🇺"},{"cc":"NF","name":"Norfolk Island","dial":"+672","flag":"🇳🇫"},{"cc":"KP","name":"North Korea","dial":"+850","flag":"🇰🇵"},{"cc":"MK","name":"North Macedonia","dial":"+389","flag":"🇲🇰"},{"cc":"MP","name":"Northern Mariana Islands","dial":"+1670","flag":"🇲🇵"},{"cc":"NO","name":"Norway","dial":"+47","flag":"🇳🇴"},{"cc":"OM","name":"Oman","dial":"+968","flag":"🇴🇲"},{"cc":"PK","name":"Pakistan","dial":"+92","flag":"🇵🇰"},{"cc":"PW","name":"Palau","dial":"+680","flag":"🇵🇼"},{"cc":"PS","name":"Palestinian Territories","dial":"+970","flag":"🇵🇸"},{"cc":"PA","name":"Panama","dial":"+507","flag":"🇵🇦"},{"cc":"PG","name":"Papua New Guinea","dial":"+675","flag":"🇵🇬"},{"cc":"PY","name":"Paraguay","dial":"+595","flag":"🇵🇾"},{"cc":"PE","name":"Peru","dial":"+51","flag":"🇵🇪"},{"cc":"PH","name":"Philippines","dial":"+63","flag":"🇵🇭"},{"cc":"PN","name":"Pitcairn Islands","dial":"+64","flag":"🇵🇳"},{"cc":"PL","name":"Poland","dial":"+48","flag":"🇵🇱"},{"cc":"PT","name":"Portugal","dial":"+351","flag":"🇵🇹"},{"cc":"PR","name":"Puerto Rico","dial":"+1787","flag":"🇵🇷"},{"cc":"QA","name":"Qatar","dial":"+974","flag":"🇶🇦"},{"cc":"RE","name":"Réunion","dial":"+262","flag":"🇷🇪"},{"cc":"RO","name":"Romania","dial":"+40","flag":"🇷🇴"},{"cc":"RU","name":"Russia","dial":"+7","flag":"🇷🇺"},{"cc":"RW","name":"Rwanda","dial":"+250","flag":"🇷🇼"},{"cc":"WS","name":"Samoa","dial":"+685","flag":"🇼🇸"},{"cc":"SM","name":"San Marino","dial":"+378","flag":"🇸🇲"},{"cc":"ST","name":"São Tomé & Príncipe","dial":"+239","flag":"🇸🇹"},{"cc":"SA","name":"Saudi Arabia","dial":"+966","flag":"🇸🇦"},{"cc":"SN","name":"Senegal","dial":"+221","flag":"🇸🇳"},{"cc":"RS","name":"Serbia","dial":"+381","flag":"🇷🇸"},{"cc":"SC","name":"Seychelles","dial":"+248","flag":"🇸🇨"},{"cc":"SL","name":"Sierra Leone","dial":"+232","flag":"🇸🇱"},{"cc":"SG","name":"Singapore","dial":"+65","flag":"🇸🇬"},{"cc":"SX","name":"Sint Maarten","dial":"+1721","flag":"🇸🇽"},{"cc":"SK","name":"Slovakia","dial":"+421","flag":"🇸🇰"},{"cc":"SI","name":"Slovenia","dial":"+386","flag":"🇸🇮"},{"cc":"SB","name":"Solomon Islands","dial":"+677","flag":"🇸🇧"},{"cc":"SO","name":"Somalia","dial":"+252","flag":"🇸🇴"},{"cc":"ZA","name":"South Africa","dial":"+27","flag":"🇿🇦"},{"cc":"GS","name":"South Georgia & South Sandwich Islands","dial":"+500","flag":"🇬🇸"},{"cc":"KR","name":"South Korea","dial":"+82","flag":"🇰🇷"},{"cc":"SS","name":"South Sudan","dial":"+211","flag":"🇸🇸"},{"cc":"ES","name":"Spain","dial":"+34","flag":"🇪🇸"},{"cc":"LK","name":"Sri Lanka","dial":"+94","flag":"🇱🇰"},{"cc":"BL","name":"St. Barthélemy","dial":"+590","flag":"🇧🇱"},{"cc":"SH","name":"St. Helena","dial":"+290","flag":"🇸🇭"},{"cc":"KN","name":"St. Kitts & Nevis","dial":"+1869","flag":"🇰🇳"},{"cc":"LC","name":"St. Lucia","dial":"+1758","flag":"🇱🇨"},{"cc":"MF","name":"St. Martin","dial":"+590","flag":"🇲🇫"},{"cc":"PM","name":"St. Pierre & Miquelon","dial":"+508","flag":"🇵🇲"},{"cc":"VC","name":"St. Vincent & Grenadines","dial":"+1784","flag":"🇻🇨"},{"cc":"SD","name":"Sudan","dial":"+249","flag":"🇸🇩"},{"cc":"SR","name":"Suriname","dial":"+597","flag":"🇸🇷"},{"cc":"SJ","name":"Svalbard & Jan Mayen","dial":"+47","flag":"🇸🇯"},{"cc":"SE","name":"Sweden","dial":"+46","flag":"🇸🇪"},{"cc":"CH","name":"Switzerland","dial":"+41","flag":"🇨🇭"},{"cc":"SY","name":"Syria","dial":"+963","flag":"🇸🇾"},{"cc":"TW","name":"Taiwan","dial":"+886","flag":"🇹🇼"},{"cc":"TJ","name":"Tajikistan","dial":"+992","flag":"🇹🇯"},{"cc":"TZ","name":"Tanzania","dial":"+255","flag":"🇹🇿"},{"cc":"TH","name":"Thailand","dial":"+66","flag":"🇹🇭"},{"cc":"TL","name":"Timor-Leste","dial":"+670","flag":"🇹🇱"},{"cc":"TG","name":"Togo","dial":"+228","flag":"🇹🇬"},{"cc":"TK","name":"Tokelau","dial":"+690","flag":"🇹🇰"},{"cc":"TO","name":"Tonga","dial":"+676","flag":"🇹🇴"},{"cc":"TT","name":"Trinidad & Tobago","dial":"+1868","flag":"🇹🇹"},{"cc":"TN","name":"Tunisia","dial":"+216","flag":"🇹🇳"},{"cc":"TR","name":"Türkiye","dial":"+90","flag":"🇹🇷"},{"cc":"TM","name":"Turkmenistan","dial":"+993","flag":"🇹🇲"},{"cc":"TC","name":"Turks & Caicos Islands","dial":"+1649","flag":"🇹🇨"},{"cc":"TV","name":"Tuvalu","dial":"+688","flag":"🇹🇻"},{"cc":"UM","name":"U.S. Outlying Islands","dial":"+1","flag":"🇺🇲"},{"cc":"VI","name":"U.S. Virgin Islands","dial":"+1340","flag":"🇻🇮"},{"cc":"UG","name":"Uganda","dial":"+256","flag":"🇺🇬"},{"cc":"UA","name":"Ukraine","dial":"+380","flag":"🇺🇦"},{"cc":"AE","name":"United Arab Emirates","dial":"+971","flag":"🇦🇪"},{"cc":"GB","name":"United Kingdom","dial":"+44","flag":"🇬🇧"},{"cc":"US","name":"United States","dial":"+1","flag":"🇺🇸"},{"cc":"UY","name":"Uruguay","dial":"+598","flag":"🇺🇾"},{"cc":"UZ","name":"Uzbekistan","dial":"+998","flag":"🇺🇿"},{"cc":"VU","name":"Vanuatu","dial":"+678","flag":"🇻🇺"},{"cc":"VA","name":"Vatican City","dial":"+379","flag":"🇻🇦"},{"cc":"VE","name":"Venezuela","dial":"+58","flag":"🇻🇪"},{"cc":"VN","name":"Vietnam","dial":"+84","flag":"🇻🇳"},{"cc":"WF","name":"Wallis & Futuna","dial":"+681","flag":"🇼🇫"},{"cc":"EH","name":"Western Sahara","dial":"+212","flag":"🇪🇭"},{"cc":"YE","name":"Yemen","dial":"+967","flag":"🇾🇪"},{"cc":"ZM","name":"Zambia","dial":"+260","flag":"🇿🇲"},{"cc":"ZW","name":"Zimbabwe","dial":"+263","flag":"🇿🇼"}];
+
+</script>
+<script> // @ts-nocheck
+/* ===== PASTE YOUR THREE KEYS BETWEEN THE QUOTES ===== */
+const SUPABASE_URL = "https://svmeqbrlunxbecbjhuhe.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_tyCzWRaYO3f2CITOWTK4NQ_vlswkx3h";
+const GIBOT_FUNCTION_URL = "https://svmeqbrlunxbecbjhuhe.supabase.co/functions/v1/hyper-handler";
+/* Never put your Claude (Anthropic) key or the service_role key in this file */
+
+/* ===== PAYMENT GATE CONFIG ===== */
+const PAYMENT_PHONE = "0571363445";
+// Put your QR image at /qr-pay.png in your Netlify folder, or paste a data:image/... URI
+const PAYMENT_QR_SRC = "/qr-pay.png";
+
+/* ---------- plans & limits ---------- */
+const PLANS = {
+  free:    { name:'Free',    usd:0,     stocks:50,       debts:20,       reminders:30,       aiMonth:10,   annual:false, alerts:false, aiCharts:false, export:false, users:1,  branches:1, badge:'free' },
+  starter: { name:'Starter', usd:4.99,  stocks:150,      debts:Infinity, reminders:Infinity, aiMonth:100,  annual:false, alerts:true,  aiCharts:false, export:false, users:1,  branches:1, badge:'starter' },
+  growth:  { name:'Growth',  usd:9.99,  stocks:Infinity, debts:Infinity, reminders:Infinity, aiMonth:300,  annual:true,  alerts:true,  aiCharts:true,  export:true,  users:3,  branches:1, badge:'growth' },
+  pro:     { name:'Pro',     usd:19.99, stocks:Infinity, debts:Infinity, reminders:Infinity, aiMonth:1000, annual:true,  alerts:true,  aiCharts:true,  export:true,  users:10, branches:3, badge:'pro' }
+};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const cents=n=>Math.round((+n||0)*100);
+const sum=(a,f)=>a.reduce((s,x)=>s+cents(f(x)),0)/100;
+const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>local(new Date());
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+/* ---------- live exchange rates (USD base) ---------- */
+const RATES_KEY='gibot-rates-v1';
+let RATES={ts:0,rates:{}};
+try{const r=store.get(RATES_KEY);if(r&&r.rates)RATES=r}catch{}
+function applyRates(rates){
+  if(!rates)return;
+  for(const c of CURRENCIES){const v=+rates[c.code];if(v>0)c.rate=v}
+  RATES={ts:Date.now(),rates};
+  try{store.set(RATES_KEY,RATES)}catch{}
+}
+async function refreshRates(force){
+  if(!force&&RATES.ts&&Date.now()-RATES.ts<6*3600*1000)return false;
+  try{
+    const r=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d&&d.result==='success'&&d.rates){applyRates(d.rates);return true}
+  }catch(e){/* keep cached/static rates */}
+  return false;
+}
+function curInfo(code){return CURRENCIES.find(c=>c.code===(code||data.profile?.currency||'ZMW'))||CURRENCIES[0]}
+function curSymbol(){return curInfo().symbol}
+function fmtMoney(n,code){const c=curInfo(code);return c.symbol+' '+(+n||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}
+const money=n=>fmtMoney(n);
+function planPrice(key){const p=PLANS[key];if(!p)return '';if(!p.usd)return curSymbol()+' 0';const c=curInfo();const v=p.usd*(c.rate||1);return c.symbol+' '+v.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})+'/mo'}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),4500)}
+
+/* ---------- plan & alerts helpers ---------- */
+function currentPlanKey(){
+  const raw=(data.profile?.plan||'free').toLowerCase();
+  return PLANS[raw]?raw:'free';
+}
+function currentPlan(){return PLANS[currentPlanKey()]}
+function isOwner(){return data.role==='owner'}
+function hasAuditPlan(){return ['growth','pro'].includes(currentPlanKey())}
+function hasApprovedPayment(planKey){
+  if(planKey==='free')return true;
+  return (data.payments||[]).some(p=>p.plan_key===planKey&&p.status==='approved');
+}
+function aiUsedThisMonth(){
+  const k='gibot-ai-'+today().slice(0,7);
+  return Math.max(+(data.profile?.questions_month||0),+(store.get(k)||0));
+}
+function bumpAiUsed(){
+  const k='gibot-ai-'+today().slice(0,7);
+  const next=(+(store.get(k)||0))+1;
+  store.set(k,next);
+}
+function beepAlert(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='triangle';osc.frequency.setValueAtTime(880,ctx.currentTime);
+    gain.gain.setValueAtTime(0.18,ctx.currentTime);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start();osc.stop(ctx.currentTime+0.35);
+  }catch{}
+}
+const alertedStock=new Set();
+function checkLowStockAlerts(force=false){
+  if(!currentPlan().alerts)return;
+  const low=data.stock.filter(s=>(+s.qty||0)<=(+(s.low_at??5)));
+  if(!low.length)return;
+  const fresh=force?low:low.filter(s=>!alertedStock.has(s.id));
+  if(!fresh.length)return;
+  fresh.forEach(s=>alertedStock.add(s.id));
+  beepAlert();
+  navigator.vibrate?.([250,120,250]);
+  const msg='Low stock: '+fresh.map(s=>`${s.name} (${s.qty} left)`).join(', ');
+  toast('🔔 '+msg);
+  if('Notification' in window && Notification.permission==='granted'){
+    try{new Notification('GIBOT Low Stock Alert',{body:msg,icon:'/icon-192.png'})}catch{}
+  }
+}
+async function requestAlertPermission(){
+  beepAlert();
+  if(!('Notification' in window))return toast('Sound test played. Browser alerts are not supported here.');
+  const p=await Notification.requestPermission();
+  toast(p==='granted'?'Notifications & alert sound enabled ✅':'Alert permission not granted.');
+}
+
+/* ---------- Supabase (Auth + tables) ---------- */
+const BASE=SUPABASE_URL.trim().replace(/\/(rest\/v1)?\/?$/,'');
+let session=store.get('gibot-session'),refreshing=null;
+async function authCall(grant,body){
+  const r=await fetch(`${BASE}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.error_description||d.msg||d.message||'Sign in failed');e.status=r.status;throw e}
+  session={access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in-60)*1000,email:d.user?.email||session?.email,userId:d.user?.id||session?.userId};
+  store.set('gibot-session',session);
+}
+async function signUp(email, password) {
+  const r = await fetch(`${BASE}/auth/v1/signup`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error_description || d.msg || d.message || 'Sign up failed');
+  if (d.access_token) {
+    session = {access:d.access_token,refresh:d.refresh_token,expires:Date.now()+(d.expires_in-60)*1000,email:d.user?.email||email,userId:d.user?.id};
+    store.set('gibot-session',session);
+  } else {
+    toast('Account created! Check your email to confirm, then sign in.');
+  }
+}
+async function token(){
+  if(!session)throw new Error('Please sign in');
+  if(Date.now()>session.expires){
+    refreshing??=authCall('refresh_token',{refresh_token:session.refresh}).finally(()=>refreshing=null);
+    try{await refreshing}catch(e){if(e.status>=400&&e.status<500)signOut();throw e}
+  }
+  return session.access;
+}
+function signOut(){session=null;store.set('gibot-session',null);location.reload()}
+async function rest(path,method='GET',body,prefer){
+  const r=await fetch(`${BASE}/rest/v1/${path}`,{method,headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+await token(),'Content-Type':'application/json',Prefer:prefer||'return=representation'},body:body&&JSON.stringify(body)});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(d?.message||'Database error '+r.status);
+  return d;
+}
+async function all(table,bizId){
+  let rows=[];
+  const filter=bizId?`&business_id=eq.${encodeURIComponent(bizId)}`:'';
+  for(;;){const page=await rest(`${table}?select=*${filter}&order=created_at.asc,id.asc&limit=1000&offset=${rows.length}`);rows=rows.concat(page);if(page.length<1000)return rows}
+}
+const BIZ_TABLES=['transactions','creditors_debtors','books_of_entry','tasks','suppliers','stock_items','stock_history','audit_log','plan_payments'];
+const insert=(t,row)=>{
+  const needsBiz=BIZ_TABLES.includes(t);
+  const attach=r=>(needsBiz&&data.profile?.id&&!r.business_id)?{...r,business_id:data.profile.id}:r;
+  const payload=Array.isArray(row)?row.map(attach):attach(row);
+  return rest(t,'POST',payload);
+};
+const update=(t,id,row)=>rest(`${t}?id=eq.${id}`,'PATCH',row);
+const remove=(t,id)=>rest(`${t}?id=eq.${id}`,'DELETE');
+const data={profile:null,branches:[],members:[],role:'owner',isAdmin:false,transactions:[],creditors_debtors:[],books_of_entry:[],tasks:[],suppliers:[],stock:[],stockHistory:[],auditLog:[],payments:[],pendingPayments:[]};
+
+async function writeAudit(entity,action,summary){
+  if(!data.profile?.id||!hasAuditPlan()||!session?.email)return;
+  try{
+    await insert('audit_log',{
+      business_id:data.profile.id,
+      actor_user_id:session.userId||null,
+      actor_email:session.email,
+      entity,
+      action,
+      summary:String(summary||'').slice(0,240)
+    });
+  }catch{}
+}
+
+async function syncStockHistoryCloud(totalUnits){
+  const d=today();
+  const hist=store.get('gibot-stock-hist')||[];
+  const row=hist.find(x=>x.date===d);
+  if(row)row.units=totalUnits;else hist.push({date:d,units:totalUnits});
+  store.set('gibot-stock-hist',hist.slice(-400));
+  data.stockHistory=hist.slice(-400);
+  if(!data.profile?.id)return;
+  try{
+    await rest('stock_history?on_conflict=business_id,snapshot_date','POST',{business_id:data.profile.id,snapshot_date:d,total_units:totalUnits},'resolution=merge-duplicates,return=representation');
+  }catch{}
+}
+const recordStockSnapshot=()=>syncStockHistoryCloud(data.stock.reduce((a,s)=>a+(+s.qty||0),0));
+
+async function loadAll(){
+  const profiles=await rest('business_profile?select=*&order=created_at.asc');
+  data.branches=profiles||[];
+  const savedBiz=store.get('gibot-active-biz');
+  data.profile=data.branches.find(b=>b.id===savedBiz)||data.branches[0]||null;
+  if(!data.profile){
+    data.members=[];data.role='owner';data.isAdmin=false;data.transactions=[];data.creditors_debtors=[];data.books_of_entry=[];data.tasks=[];data.suppliers=[];data.stock=[];data.auditLog=[];data.payments=[];data.pendingPayments=[];
+    return;
+  }
+  const bizId=data.profile.id;
+  store.set('gibot-active-biz',bizId);
+
+  const names=['transactions','creditors_debtors','books_of_entry','tasks','suppliers'];
+  const [members,...rows]=await Promise.all([
+    rest(`business_members?select=*&business_id=eq.${encodeURIComponent(bizId)}&order=created_at.asc`).catch(()=>[]),
+    ...names.map(n=>all(n,bizId))
+  ]);
+  data.members=members||[];
+  const email=(session?.email||'').toLowerCase();
+  const me=data.members.find(m=>m.user_id===session?.userId||m.email?.toLowerCase()===email);
+  if(me&&me.status==='invited'&&session?.userId){
+    try{await update('business_members',me.id,{user_id:session.userId,status:'active'});me.status='active'}catch{}
+  }
+  data.role=me?.role||(data.profile.owner_id===session?.userId?'owner':'staff');
+  names.forEach((n,i)=>data[n]=rows[i]);
+
+  try{
+    data.payments=await rest(`plan_payments?select=*&business_id=eq.${encodeURIComponent(bizId)}&order=created_at.desc`);
+  }catch{
+    data.payments=[];
+  }
+
+  try{
+    data.isAdmin=!!(await rest('rpc/is_app_admin','POST',{}));
+  }catch{
+    data.isAdmin=false;
+  }
+  if(data.isAdmin){
+    try{
+      data.pendingPayments=await rest('plan_payments?select=*&status=eq.pending&order=created_at.asc');
+    }catch{
+      data.pendingPayments=[];
+    }
+  }else{
+    data.pendingPayments=[];
+  }
+
+  try{
+    const cloudStock=await all('stock_items',bizId);
+    data.stock=cloudStock.map(s=>({...s,price:s.unit_price??s.price??0}));
+    store.set('gibot-stock',data.stock);
+  }catch{
+    data.stock=store.get('gibot-stock')||[];
+  }
+  try{
+    const cloudHist=await rest(`stock_history?select=*&business_id=eq.${encodeURIComponent(bizId)}&order=snapshot_date.asc&limit=400`);
+    if(cloudHist?.length){
+      data.stockHistory=cloudHist.map(h=>({date:h.snapshot_date,units:h.total_units}));
+      store.set('gibot-stock-hist',data.stockHistory);
+    }else{
+      data.stockHistory=store.get('gibot-stock-hist')||[];
+    }
+  }catch{
+    data.stockHistory=store.get('gibot-stock-hist')||[];
+  }
+  try{
+    data.auditLog=hasAuditPlan()?await rest(`audit_log?select=*&business_id=eq.${encodeURIComponent(bizId)}&order=created_at.desc&limit=40`):[];
+  }catch{
+    data.auditLog=[];
+  }
+  await recordStockSnapshot();
+}
+
+/* ---------- double-entry bookkeeping ---------- */
+const BOOKS={cash_book:'Cash Book',sales_day_book:'Sales Day Book',purchases_day_book:'Purchases Day Book',sales_returns:'Sales Returns',purchases_returns:'Purchases Returns',general_journal:'General Journal'};
+const clean=s=>String(s||'').replace(/\|/g,'/').trim();
+function parse(l){const p=l.details.split(' | ');return{...l,account:p[0],ref:p.length>2?p.at(-1):'',memo:p.slice(1,-1).join(' | ')}}
+const lines=()=>data.books_of_entry.map(parse);
+function pair(book,date,dr,cr,amount,memo,ref){
+  const row=(account,debit,credit)=>({id:uid(),book_type:book,entry_date:date,details:`${account} | ${clean(memo)} | ${ref}`,debit,credit});
+  return[row(dr,amount,0),row(cr,0,amount)];
+}
+const moneyAcc=m=>m=='bank'?'Bank':'Cash';
+function txLines(t,money_){
+  const m=moneyAcc(money_),ref='tx:'+t.id,memo=t.description||t.category||t.type,a=+t.amount;
+  if(t.category=='Sales return')return pair('sales_returns',t.date,'Sales returns',m,a,memo,ref);
+  if(t.category=='Purchase return')return pair('purchases_returns',t.date,m,'Purchases returns',a,memo,ref);
+  if(t.type=='sale')return pair('cash_book',t.date,m,'Sales',a,memo,ref);
+  return pair('cash_book',t.date,t.category=='Stock purchase'?'Purchases':t.category=='Equipment'?'Stock and equipment':t.category=='Owner drawings'?'Drawings':'Expenses',m,a,memo,ref);
+}
+function debtLines(d,old,date){
+  const cust=d.type=='debtor',ref='debt:'+d.id,acc=cust?'Debtors':'Creditors',other=old?'Capital':cust?'Sales':'Purchases';
+  const book=old?'general_journal':cust?'sales_day_book':'purchases_day_book';
+  return cust?pair(book,date,acc,other,+d.amount,d.name,ref):pair(book,date,other,acc,+d.amount,d.name,ref);
+}
+function payLines(d,money_,date){
+  const m=moneyAcc(money_),ref='pay:'+d.id;
+  return d.type=='debtor'?pair('cash_book',date,m,'Debtors',+d.amount,'Received from '+d.name,ref):pair('cash_book',date,'Creditors',m,+d.amount,'Paid to '+d.name,ref);
+}
+const balance=(acc,list=lines())=>sum(list.filter(l=>l.account==acc),l=>l.debit-l.credit);
+function figures(prefix='',list=lines()){
+  const f=list.filter(l=>l.entry_date.startsWith(prefix)&&!l.ref.startsWith('open'));
+  const sales=-balance('Sales',f),salesRet=balance('Sales returns',f),purch=balance('Purchases',f),purchRet=-balance('Purchases returns',f),exp=balance('Expenses',f);
+  const netSales=(cents(sales)-cents(salesRet))/100,netPurch=(cents(purch)-cents(purchRet))/100,gross=(cents(netSales)-cents(netPurch))/100;
+  return{sales,salesRet,netSales,purch,purchRet,netPurch,gross,exp,net:(cents(gross)-cents(exp))/100};
+}
+function position(){
+  const L=lines(),open=t=>sum(data.creditors_debtors.filter(d=>d.type==t&&!d.is_paid),d=>d.amount);
+  const cash=balance('Cash',L),bank=balance('Bank',L),stock=balance('Stock and equipment',L),owed=open('debtor'),owe=open('creditor');
+  const assets=(cents(cash)+cents(bank)+cents(stock)+cents(owed))/100;
+  const startup=balance('Capital',L.filter(l=>l.ref=='open'));
+  return{cash,bank,stock,owed,owe,assets,startup,pct:owe<=0?0:assets<=0?100:owe/assets*100};
+}
+async function post(table,row,makeLines){
+  await insert(table,row);
+  await insert('books_of_entry',makeLines(row));
+}
+
+/* ---------- multi-item description splitter ---------- */
+function splitLedgerDescription(tx){
+  const raw=String(tx.description||'').trim();
+  const totalAmount=+tx.amount||0;
+  const fallbackQty=Math.max(1,+(tx.qty||1));
+  if(!raw)return [{...tx,qty:fallbackQty,amount:totalAmount}];
+
+  const parts=raw
+    .split(/\s*(?:,|;|\+|\band\b|\bplus\b)\s*/i)
+    .map(s=>s.trim())
+    .filter(Boolean);
+
+  if(parts.length<=1)return [{...tx,qty:fallbackQty,amount:totalAmount}];
+
+  const wordNums={one:1,two:2,teo:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+  const parsed=parts.map(part=>{
+    const qtyMatch=part.match(/\b(\d+|one|two|teo|three|four|five|six|seven|eight|nine|ten)\b/i);
+    const qty=qtyMatch
+      ? Math.max(1,/^\d+$/.test(qtyMatch[1])?+qtyMatch[1]:(wordNums[qtyMatch[1].toLowerCase()]||1))
+      : 1;
+
+    const unitMatch=part.match(/\b(?:at|@)\s*(\d+(?:\.\d{1,2})?)/i);
+    const totalMatch=part.match(/\b(?:for|total)\s*(\d+(?:\.\d{1,2})?)/i);
+    let amount=null;
+    if(unitMatch)amount=cents(+unitMatch[1]*qty)/100;
+    else if(totalMatch)amount=cents(+totalMatch[1])/100;
+
+    const itemName=part
+      .replace(/\b(?:sold|bought|purchased)\b/gi,'')
+      .replace(/\s*(?:at|@)\s*\d+(?:\.\d{1,2})?(?:\s*(?:zmw|kwacha|each|per\s+\w+))*/gi,'')
+      .replace(/\s+/g,' ')
+      .trim()||part;
+
+    const verb=tx.type==='sale'?'Sold':'Bought';
+    return {
+      ...tx,
+      qty,
+      amount,
+      description:`${verb} ${itemName}`
+    };
+  });
+
+  const knownSum=sum(parsed.filter(p=>p.amount!=null),p=>p.amount);
+  const missing=parsed.filter(p=>p.amount==null);
+  if(missing.length){
+    const rem=Math.max(0,(cents(totalAmount)-cents(knownSum))/100);
+    const each=missing.length?cents(rem/missing.length)/100:0;
+    missing.forEach(m=>m.amount=each);
+  }
+
+  return parsed.filter(p=>p.amount>0);
+}
+
+function stockMatch(desc){
+  const d=String(desc||'').toLowerCase();
+  if(!d)return null;
+  return data.stock.find(s=>s.name&&d.includes(String(s.name).toLowerCase()))||null;
+}
+async function adjustStockForTx(tx,dir){
+  const item=stockMatch(tx.description);
+  if(!item)return;
+  const qty=Math.max(1,+(tx.qty||1));
+  const delta=tx.type==='sale'?-qty:tx.category==='Stock purchase'?qty:0;
+  if(!delta)return;
+  const nextQty=Math.max(0,(+item.qty||0)+delta*dir);
+  try{await update('stock_items',item.id,{qty:nextQty,updated_at:new Date().toISOString()})}
+  catch{const next=data.stock.map(x=>x.id==item.id?{...x,qty:nextQty}:x);store.set('gibot-stock',next);data.stock=next}
+  item.qty=nextQty;
+}
+async function addTx(t,m){
+  const items=splitLedgerDescription(t);
+  for(const item of items){
+    const qty=Math.max(1,+(item.qty||1));
+    const row={id:uid(),...item,qty};
+    await post('transactions',row,r=>txLines(r,m));
+    await adjustStockForTx(row,1);
+    await writeAudit(item.type==='sale'?'sale':'expense','added',`${item.description||item.category} (x${qty}): ${money(item.amount)}`);
+  }
+}
+const addDebt=(d,old,date=today())=>post('creditors_debtors',{id:uid(),...d},r=>debtLines(r,old,date));
+async function markPaid(id,method){
+  const d=data.creditors_debtors.find(x=>x.id==id);
+  if(!d||d.is_paid)return;
+  if(!lines().some(l=>l.ref=='pay:'+id))await insert('books_of_entry',payLines(d,method,today()));
+  await update('creditors_debtors',id,{is_paid:true,paid_at:new Date().toISOString()});
+  await writeAudit('debt','paid',`${d.name}: ${money(d.amount)}`);
+}
+async function removeRef(ref){for(const l of lines().filter(l=>l.ref==ref))await remove('books_of_entry',l.id)}
+
+/* ---------- charts & analytics ---------- */
+function progressBuckets(mode){
+  const now=new Date(),L=lines(),out=[];
+  if(mode==='daily'){
+    for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const k=local(d),f=figures(k,L);out.push({label:d.toLocaleDateString('en',{weekday:'short'}),sales:f.netSales,cost:(cents(f.netPurch)+cents(f.exp))/100,profit:f.net})}
+  }else if(mode==='weekly'){
+    for(let i=3;i>=0;i--){const end=new Date(now);end.setDate(now.getDate()-i*7);const start=new Date(end);start.setDate(end.getDate()-6);const f=figures('',L.filter(l=>l.entry_date>=local(start)&&l.entry_date<=local(end)));out.push({label:i?'W-'+i:'Now',sales:f.netSales,cost:(cents(f.netPurch)+cents(f.exp))/100,profit:f.net})}
+  }else if(mode==='monthly'){
+    for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);const f=figures(d.toISOString().slice(0,7),L);out.push({label:d.toLocaleDateString('en',{month:'short'}),sales:f.netSales,cost:(cents(f.netPurch)+cents(f.exp))/100,profit:f.net})}
+  }else{
+    for(let i=3;i>=0;i--){const y=String(now.getFullYear()-i);const f=figures(y,L);out.push({label:y,sales:f.netSales,cost:(cents(f.netPurch)+cents(f.exp))/100,profit:f.net})}
+  }
+  return out;
+}
+function stockTrendBuckets(mode){
+  const hist=data.stockHistory.length?data.stockHistory:(store.get('gibot-stock-hist')||[]);
+  const total=data.stock.reduce((a,s)=>a+(+s.qty||0),0);
+  const labels=mode==='daily'?['D-6','D-5','D-4','D-3','D-2','D-1','Now']:mode==='weekly'?['W-3','W-2','W-1','Now']:mode==='monthly'?['M-5','M-4','M-3','M-2','M-1','Now']:['Y-3','Y-2','Y-1','Now'];
+  const slice=hist.slice(-labels.length);
+  return labels.map((label,i)=>({label,units:+(slice[i]?.units??total)}));
+}
+function renderSvgTrend(points,stroke='#38d6c4'){
+  const max=Math.max(1,...points.map(p=>p.units));
+  const W=320,H=105,pad=18,step=points.length>1?(W-pad*2)/(points.length-1):0;
+  const pts=points.map((p,i)=>({x:pad+i*step,y:H-((p.units/max)*(H-18)),...p}));
+  return `<svg class="trend" viewBox="0 0 ${W} ${H+22}" preserveAspectRatio="none">
+    <polyline fill="none" stroke="${stroke}" stroke-width="2.5" points="${pts.map(c=>`${c.x},${c.y}`).join(' ')}"></polyline>
+    ${pts.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="${stroke}"></circle><text x="${c.x}" y="${H+16}" fill="currentColor" font-size="10" text-anchor="middle">${esc(c.label)} (${c.units})</text>`).join('')}
+  </svg>`;
+}
+
+/* ---------- exports ---------- */
+function exportCsv(){
+  if(!currentPlan().export)return toast(`CSV/Excel export unlocks on Growth (${planPrice('growth')}) and Pro (${planPrice('pro')}).`);
+  const rows=[['Date','Type','Category','Qty','Amount','Description'],...data.transactions.map(t=>[t.date,t.type,t.category,t.qty||1,t.amount,t.description||''])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`GIBOT-ledger-${today()}.csv`;a.click();
+}
+function closeReceiptModal(){$('receiptModal')?.remove()}
+function exportReceipt(){
+  if(!currentPlan().export)return toast(`PDF/Receipt export unlocks on Growth (${planPrice('growth')}) and Pro (${planPrice('pro')}).`);
+  closeReceiptModal();
+  const p=position(),f=figures(today().slice(0,7));
+  const biz=data.profile?.business_name||'GIBOT';
+  const units=data.stock.reduce((a,s)=>a+(+s.qty||0),0);
+  const htmlDoc=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(biz)} Summary</title><style>body{font-family:system-ui,sans-serif;padding:20px;max-width:420px;margin:auto;color:#111}hr{border:0;border-top:1px dashed #888}.r{display:flex;justify-content:space-between;margin:8px 0}</style></head><body><h2>${esc(biz)} Summary</h2><small>${new Date().toLocaleString()}</small><hr><div class="r"><span>Start-Up Balance</span><b>${money(p.startup)}</b></div><div class="r"><span>Monthly Sales</span><b>${money(f.netSales)}</b></div><div class="r"><span>Monthly Expenses</span><b>${money(f.exp)}</b></div><div class="r"><span>Net Profit / Loss</span><b>${money(f.net)}</b></div><div class="r"><span>Stock Units</span><b>${units}</b></div></body></html>`;
+  const blob=new Blob([htmlDoc],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+
+  const modal=document.createElement('div');
+  modal.id='receiptModal';
+  modal.className='modal-backdrop';
+  modal.innerHTML=`<div class="modal-card">
+    <div class="modal-head">
+      <b>${esc(biz)} Receipt</b>
+      <button type="button" class="s" id="closeReceipt" aria-label="Close receipt">✕</button>
+    </div>
+    <div class="receipt-body">
+      <div class="mu">${new Date().toLocaleString()}</div>
+      <hr>
+      <div class="row"><span>Start-Up Balance</span><b>${money(p.startup)}</b></div>
+      <div class="row"><span>Monthly Sales</span><b>${money(f.netSales)}</b></div>
+      <div class="row"><span>Monthly Expenses</span><b>${money(f.exp)}</b></div>
+      <div class="row"><span>Net Profit / Loss</span><b class="${f.net<0?'bad':'good'}">${money(f.net)}</b></div>
+      <div class="row"><span>Stock Units</span><b>${units}</b></div>
+    </div>
+    <div class="seg" style="margin-top:12px">
+      <a class="btn-link p" href="${url}" download="GIBOT-summary-${today()}.html">⬇ Download</a>
+      <button type="button" id="printReceipt">Print / PDF</button>
+    </div>
+  </div>`;
+  document.body.append(modal);
+  $('closeReceipt').onclick=()=>{URL.revokeObjectURL(url);closeReceiptModal()};
+  $('printReceipt').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write(htmlDoc);w.document.close();w.print()}};
+}
+
+/* ---------- error finder ---------- */
+function findErrors(){
+  const L=lines(),groups={},out=[];
+  L.forEach(l=>(groups[l.ref||'line:'+l.id]??=[]).push(l));
+  const expected={},moneyOf=g=>g?.some(l=>l.account=='Bank')?'bank':'cash';
+  data.transactions.forEach(t=>expected['tx:'+t.id]=txLines(t,moneyOf(groups['tx:'+t.id])).map(parse));
+  data.creditors_debtors.forEach(d=>{
+    const g=groups['debt:'+d.id];
+    expected['debt:'+d.id]=debtLines(d,g?.some(l=>l.account=='Capital'),g?.[0].entry_date||local(new Date(d.created_at||Date.now()))).map(parse);
+    if(d.is_paid){const p=groups['pay:'+d.id];expected['pay:'+d.id]=payLines(d,moneyOf(p),p?.[0].entry_date||local(new Date(d.paid_at||Date.now()))).map(parse)}
+  });
+  const key=l=>`${l.account}:${cents(l.debit)}:${cents(l.credit)}`;
+  const show=l=>`${l.entry_date} ${l.account}: debit ${money(l.debit)}, credit ${money(l.credit)}`;
+  for(const ref of new Set([...Object.keys(groups),...Object.keys(expected)])){
+    const have=groups[ref]||[],want=expected[ref];
+    const dr=sum(have,l=>l.debit),cr=sum(have,l=>l.credit),diff=Math.abs(cents(dr)-cents(cr));
+    const match=want&&have.map(key).sort().join()==want.map(key).sort().join();
+    if(match||(!want&&ref.startsWith('open')&&!diff))continue;
+    let problem;
+    if(!want&&/^(tx|debt|pay):/.test(ref))problem='Entry has no matching record (it may have been deleted or not marked paid)';
+    else if(!have.length)problem='Missing from the books';
+    else if(have.length==1)problem='Single-entry omission: one side is missing';
+    else if(diff&&(!dr||!cr))problem='Wrong-side posting: both amounts are on the same side';
+    else if(diff&&diff%9==0)problem='Debits and credits differ. Possible swapped digits';
+    else if(diff)problem=`Arithmetic mismatch of ${money(diff/100)}`;
+    else if(want)problem='Balanced, but the account, side or amount does not match the record';
+    else continue;
+    out.push({ref,problem,have:have.map(show),want:want?.map(show)||[]});
+  }
+  return{out,dr:sum(L,l=>l.debit),cr:sum(L,l=>l.credit)};
+}
+async function repair(ref){
+  const e=findErrors().out.find(x=>x.ref==ref);if(!e)return;
+  const g=lines().filter(l=>l.ref==ref),m=g.some(l=>l.account=='Bank')?'bank':'cash',[kind,id]=ref.split(':');
+  let fresh=null;
+  if(kind=='tx'){const t=data.transactions.find(x=>x.id==id);if(t)fresh=txLines(t,m)}
+  else{const d=data.creditors_debtors.find(x=>x.id==id);
+    if(d&&kind=='debt')fresh=debtLines(d,g.some(l=>l.account=='Capital'),g[0]?.entry_date||local(new Date(d.created_at)));
+    if(d&&kind=='pay'&&d.is_paid)fresh=payLines(d,m,g[0]?.entry_date||local(new Date(d.paid_at||Date.now())))}
+  if(fresh)await insert('books_of_entry',fresh);
+  for(const l of g)await remove('books_of_entry',l.id);
+}
+
+/* ---------- app state and screens ---------- */
+let tab='dash',period='weekly',stockPeriod='weekly',book='cash_book',month='',supSearch='',supType='',busy=false,editSup=null,editStockId=null,pendingUpgradePlan=null,authView='login';
+async function run(fn,done){
+  if(busy)return false;busy=true;document.body.classList.add('busy');let ok=false;
+  try{await fn();ok=true;if(done)toast(done)}catch(e){toast('⚠️ '+e.message)}
+  try{if(session)await loadAll()}catch(e){toast('⚠️ Could not refresh: '+e.message)}
+  busy=false;document.body.classList.remove('busy');render();checkLowStockAlerts();return ok;
+}
+const TABS={dash:['🏠','Dashboard'],stock:['📦','Stocks'],ledger:['📚','Ledger'],debts:['📒','Debts'],chat:['🤖','AI Chat'],more:['☰','More']};
+function render(){
+  if(!session||!data.profile){$('nav').hidden=true;if(!session)return authView==='signup'?signupView():loginView();return profileView(true)}
+  $('title').textContent=(data.profile.business_name||'GIBOT')+(data.branches.length>1?` · ${data.profile.branch_name||'Branch'}`:'');
+  $('nav').hidden=false;
+  $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" class="${k==tab?'on':''}"><span>${v[0]}</span>${v[1]}</button>`).join('');
+  ({dash:dashView,stock:stockView,ledger:ledgerView,debts:debtsView,chat:chatView,more:moreView})[tab]();
+}
+const row=(l,r,cls='')=>`<div class="row"><span>${l}</span><b class="${cls}">${r}</b></div>`;
+const moneyInput=(id,extra='required')=>`<input id="${id}" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Amount" ${extra}>`;
+const methodSelect=id=>`<select id="${id}" aria-label="Cash or bank"><option value="cash">Cash</option><option value="bank">Bank / mobile money</option></select>`;
+
+function loginView(){
+  const unset=[SUPABASE_URL,SUPABASE_ANON_KEY,GIBOT_FUNCTION_URL].some(v=>v.startsWith('YOUR_'));
+  const eyeOffSvg=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+  const eyeOpenSvg=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  $('main').innerHTML=`${unset?'<div class="card alert">Your keys are not filled in yet.</div>':''}
+  <form class="card" id="login">
+    <h2>Sign in to GIBOT</h2>
+    <input id="em" type="email" autocomplete="username" placeholder="Email" required>
+    <div style="display:block;position:relative;width:100%;margin:0;">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required style="display:block;width:100%;padding-right:48px;margin:0;box-sizing:border-box;">
+      <button type="button" id="togglePw" aria-label="Show password" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);width:auto;min-width:0;margin:0;padding:0;background:transparent;border:none;box-shadow:none;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;">${eyeOffSvg}</button>
+    </div>
+    <button class="p" type="submit">Sign in</button>
+    <button type="button" id="signup">Create account</button>
+    <button type="button" id="forgot" style="background:transparent;border:none;color:inherit;text-decoration:underline;margin-top:6px;">Forgot password?</button>
+  </form>`;
+  $('togglePw').onclick=()=>{const pw=$('pw'),s=pw.type==='text';pw.type=s?'password':'text';$('togglePw').innerHTML=s?eyeOffSvg:eyeOpenSvg};
+  $('login').onsubmit=e=>{e.preventDefault();run(()=>authCall('password',{email:$('em').value.trim(),password:$('pw').value}))};
+  $('signup').onclick=()=>{authView='signup';render()};
+  $('forgot').onclick=()=>{const em=$('em').value.trim();if(!em)return toast('Enter your email first.');run(()=>resetPassword(em))};
+}
+function signupView(){
+  const meta=store.get('gibot-signup-meta')||{};
+  const cur=meta.currency||'ZMW';
+  const cc=meta.country||'ZM';
+  const dial=COUNTRIES.find(c=>c.cc===cc)?.dial||'+260';
+  $('main').innerHTML=`<form class="card" id="suf">
+    <h2>Create your GIBOT account</h2>
+    <label>Email<input id="suEm" type="email" autocomplete="email" placeholder="Email" required></label>
+    <label>Password<input id="suPw" type="password" autocomplete="new-password" placeholder="6+ characters" required></label>
+    <label>Country<input id="suCF" type="search" placeholder="Search country…"></label>
+    <select id="suCountry">${COUNTRIES.map(c=>`<option value="${c.cc}" ${c.cc===cc?'selected':''}>${esc(c.name)} ${c.flag}</option>`).join('')}</select>
+    <label>Phone number</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="suPrefix" value="${esc(dial)}" readonly style="width:92px;text-align:center;flex:none">
+      <input id="suPhone" type="tel" inputmode="tel" placeholder="97 123 4567" value="${esc(meta.phone_local||'')}" required style="flex:1">
+    </div>
+    <label>Currency<input id="suCurF" type="search" placeholder="Search currency…"></label>
+    <select id="suCurrency">${CURRENCIES.map(c=>`<option value="${c.code}" ${c.code===cur?'selected':''}>${esc(c.name)} (${c.code}) ${c.symbol}</option>`).join('')}</select>
+    <button class="p" type="submit">Create account</button>
+    <button type="button" id="suBack">Back to sign in</button>
+  </form>`;
+  const filterSel=(selId,q)=>{const s=$(selId),q2=q.trim().toLowerCase();[...s.options].forEach(o=>{o.hidden=!!q2&&!o.textContent.toLowerCase().includes(q2)});const first=[...s.options].find(o=>!o.hidden);if(first&&q2)s.value=first.value};
+  $('suCF').oninput=e=>filterSel('suCountry',e.target.value);
+  $('suCurF').oninput=e=>filterSel('suCurrency',e.target.value);
+  $('suCountry').onchange=e=>{const c=COUNTRIES.find(x=>x.cc===e.target.value);if(c)$('suPrefix').value=c.dial};
+  $('suBack').onclick=()=>{authView='login';render()};
+  $('suf').onsubmit=e=>{e.preventDefault();
+    const em=$('suEm').value.trim(),pw=$('suPw').value;
+    if(!em||pw.length<6)return toast('Enter email and 6+ char password.');
+    const cc2=$('suCountry').value,dial2=$('suPrefix').value,local=$('suPhone').value.replace(/[^\d]/g,'');
+    if(local.length<5)return toast('Enter a valid phone number.');
+    const currency=$('suCurrency').value;
+    store.set('gibot-signup-meta',{country:cc2,phone_prefix:dial2,phone_local:local,phone:dial2+local,currency});
+    run(()=>signUp(em,pw));
+  };
+}
+async function resetPassword(email){
+  const r=await fetch(`${BASE}/auth/v1/recover`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error_description||d.msg||d.message||'Could not send reset email');
+  toast('Password reset link sent!');
+}
+
+function dashView(){
+  const p=position(),t=figures(today()),m=figures(today().slice(0,7)),plan=currentPlan();
+  const used=aiUsedThisMonth(),pct=Math.min(100,Math.round(used/plan.aiMonth*100));
+  const c=progressBuckets(period),max=Math.max(1,...c.flatMap(x=>[x.sales,x.cost]));
+  const stockUnits=data.stock.reduce((a,s)=>a+(+s.qty||0),0);
+  const stockVal=data.stock.reduce((a,s)=>a+(+s.qty||0)*(+(s.unit_price??s.price??0)),0);
+  const late=data.creditors_debtors.filter(d=>!d.is_paid&&d.due_date&&d.due_date<today());
+  const periods=['daily','weekly','monthly','annually'];
+  $('main').innerHTML=`
+  <div class="card">
+    <div class="row" style="border:0;padding:0"><span><b>Plan · Role: ${esc(data.role)}</b></span><span class="badge ${plan.badge}">${plan.name} · ${planPrice(currentPlanKey())}</span></div>
+    <div class="meter"><i style="width:${pct}%"></i></div>
+    <div class="mu">${used} / ${plan.aiMonth} AI tasks/mo · ${data.members.length}/${plan.users} seats · ${data.branches.length}/${plan.branches} branches</div>
+  </div>
+  ${p.pct>=50?`<div class="card alert" role="alert"><h2 class="bad">⚠️ Creditors warning: ${p.pct.toFixed(0)}%</h2>You owe ${money(p.owe)} against ${money(p.assets)} in assets.<button data-ask="My creditors are ${p.pct.toFixed(0)}% of my assets. Give me a plan to reduce the debt.">Ask GIBOT for a plan</button></div>`:''}
+  <div class="two">
+    <div class="card"><div class="mu">Start-up balance</div><b>${money(p.startup)}</b></div>
+    <div class="card"><div class="mu">Profit / loss (month)</div><b class="${m.net<0?'bad':'good'}">${m.net<0?'Loss':'Profit'}: ${money(m.net)}</b></div>
+  </div>
+  <div class="card"><div class="mu">Today's sales</div><div class="big">${money(t.netSales)}</div><div class="${t.net<0?'bad':'good'}">${t.net<0?'Making a loss':'Making profit'} today: ${money(t.net)}</div></div>
+  <div class="two"><div class="card"><div class="mu">Cash</div><b>${money(p.cash)}</b></div><div class="card"><div class="mu">Bank / mobile</div><b>${money(p.bank)}</b></div><div class="card"><div class="mu">Stock units</div><b>${stockUnits}</b></div><div class="card"><div class="mu">Stock value</div><b>${money(stockVal)}</b></div></div>
+  <div class="card">
+    <h2>Business progress</h2>
+    <div class="seg">${periods.map(k=>`<button data-period="${k}" class="${k==period?'p':''} ${k=='annually'&&!plan.annual?'locked':''}">${k}</button>`).join('')}</div>
+    <div class="bars">${c.map(x=>`<button class="col" data-tip="${x.label}: sales ${money(x.sales)}, costs ${money(x.cost)}, net ${money(x.profit)}"><span><i style="height:${Math.max(0,x.sales)/max*100}%"></i><i style="height:${Math.max(0,x.cost)/max*100}%"></i></span>${x.label}</button>`).join('')}</div>
+    <div class="mu">Green: sales · Red: costs${!plan.annual?' · Annual unlocks on Growth/Pro':''}</div>
+  </div>
+  <div class="card">
+    <div class="row" style="border:0;padding:0"><h2>Stock count trend</h2><button class="s" data-alerttest="1">🔔 Alerts</button></div>
+    <div class="seg">${periods.map(k=>`<button data-speriod="${k}" class="${k==stockPeriod?'p':''}">${k}</button>`).join('')}</div>
+    ${renderSvgTrend(stockTrendBuckets(stockPeriod))}
+  </div>
+  <div class="card">
+    <h2>Export & reports</h2>
+    <div class="seg"><button data-csv="1">Export CSV</button><button data-receipt="1">PDF / Receipt</button></div>
+    ${!plan.export?`<div class="mu">Exports unlock on Growth (${planPrice('growth')}) & Pro (${planPrice('pro')}).</div>`:''}
+  </div>
+  ${late.length?`<div class="card"><h2>Overdue</h2>${late.map(d=>row(esc(d.name)+' ('+d.type+')',money(d.amount),'bad')).join('')}</div>`:''}
+  <button class="p" data-tab="chat">💬 Tell GIBOT what happened</button>`;
+}
+
+function stockView(){
+  const plan=currentPlan(),list=data.stock;
+  const editing=list.find(x=>x.id===editStockId)||null;
+  $('main').innerHTML=`
+  <form class="card" id="sfm">
+    <div class="row" style="border:0;padding:0"><h2>${editing?'Edit stock item':'Add stock manually'}</h2><span class="mu">${list.length} / ${plan.stocks===Infinity?'∞':plan.stocks}</span></div>
+    <input id="sk_name" placeholder="Distinctive name (e.g. USB cables, cables, cup cakes)" value="${esc(editing?.name||'')}" required>
+    <div class="two" style="margin-top:8px">
+      <input id="sk_qty" type="number" min="0" placeholder="Qty" value="${editing?+editing.qty:0}" required>
+      <input id="sk_price" type="number" min="0" step="0.01" placeholder="Unit price (e.g. 2000)" value="${editing?+(editing.unit_price??editing.price??0):''}" required>
+    </div>
+    <input id="sk_low" type="number" min="0" value="${editing?+(editing.low_at??5):5}" placeholder="Low-stock alert at qty ≤">
+    <button class="p">${editing?'Update stock item':'Save stock item'}</button>
+    ${editing?'<button type="button" id="sk_cancel">Cancel edit</button>':''}
+    <div class="mu" style="margin-top:8px">Renaming syncs matching ledger descriptions in Postgres. Deleting a transaction restores qty automatically—use -1/+1 only for manual counts.</div>
+  </form>
+  <div class="card">
+    <div class="row" style="border:0;padding:0"><h2>Stock list</h2><button class="s" data-alerttest="1">🔔 Test alert</button></div>
+    ${list.map(s=>{const low=(+s.qty||0)<=(+(s.low_at??5));const price=+(s.unit_price??s.price??0);return`<div class="row"><span><b>${esc(s.name)}</b> ${low?'<span class="bad">LOW</span>':''}<br><span class="mu">Qty: ${+s.qty} · Unit: ${money(price)} · Alert ≤ ${+(s.low_at??5)}</span></span><span class="right"><button class="s" data-skedit="${s.id}">Edit</button> <button class="s" data-skadj="${s.id}:-1">-1</button> <button class="s" data-skadj="${s.id}:1">+1</button>${isOwner()?` <button class="s" data-skdel="${s.id}">✕</button>`:''}</span></div>`}).join('')||'<div class="mu">No stock added yet.</div>'}
+  </div>`;
+  if($('sk_cancel'))$('sk_cancel').onclick=()=>{editStockId=null;render()};
+  $('sfm').onsubmit=async e=>{
+    e.preventDefault();
+    const name=$('sk_name').value.trim(),qty=Math.max(0,+$('sk_qty').value||0),unit_price=Math.max(0,+$('sk_price').value||0),low_at=Math.max(0,+$('sk_low').value||0);
+    if(editing){
+      await run(async()=>{
+        await update('stock_items',editing.id,{name,qty,unit_price,low_at});
+        await writeAudit('stock','edited',`${editing.name} → ${name} (qty ${qty})`);
+        editStockId=null;
+      },'Stock updated');
+      return;
+    }
+    if(list.length>=plan.stocks)return toast(`Your ${plan.name} plan allows up to ${plan.stocks} stock items.`);
+    const item={id:uid(),business_id:data.profile.id,user_id:session.userId,name,qty,unit_price,low_at};
+    await run(async()=>{
+      try{await insert('stock_items',item);await writeAudit('stock','added',`${name} (qty ${qty})`)}
+      catch{const next=[...list,{...item,price:item.unit_price}];store.set('gibot-stock',next);data.stock=next}
+    },'Stock saved');
+  };
+}
+
+const CATS={sale:['Sales','Services','Purchase return'],expense:['Stock purchase','Rent','Wages','Utilities','Transport','Equipment','Owner drawings','Sales return','Other']};
+function ledgerView(){
+  month||=today().slice(0,7);
+  const f=figures(month),E=findErrors(),entries=lines().filter(l=>l.book_type==book).sort((a,b)=>b.entry_date.localeCompare(a.entry_date)).slice(0,100);
+  const recent=[...data.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+  $('main').innerHTML=`<form class="card" id="f"><h2>Log a sale or expense</h2><select id="t" aria-label="Type"><option value="sale">Sale (money in)</option><option value="expense">Expense (money out)</option></select><select id="c" aria-label="Category"></select>${moneyInput('a')}<input id="q_qty" type="number" min="1" step="1" value="1" placeholder="Quantity (units)" aria-label="Quantity">${methodSelect('m')}<input id="n" placeholder="Description (e.g. 3 cables at 100 each and 2 USB cables at 200)"><input id="d" type="date" value="${today()}" max="${today()}" required aria-label="Date"><button class="p">Save</button></form>
+  <div class="card"><h2>Recent</h2>${recent.map(t=>`<div class="row"><span>${esc(t.description||t.category||t.type)} <span class="mu">×${Math.max(1,+(t.qty||1))}</span><br><span class="mu">${t.date} · ${esc(t.category)}</span></span><span class="right"><b class="${t.type=='sale'?'good':'bad'}">${money(t.amount)}</b>${isOwner()?`<br><button class="s" data-deltx="${t.id}">Delete</button>`:''}</span></div>`).join('')||'<div class="mu">Nothing yet.</div>'}</div>
+  <div class="card"><h2>Monthly Profit and Loss</h2><input type="month" id="mo" value="${month}" aria-label="Month">
+  ${row('Sales',money(f.sales))}${row('Less sales returns',money(f.salesRet))}${row('Net sales',money(f.netSales))}${row('Purchases',money(f.purch))}${row('Less purchases returns',money(f.purchRet))}${row('Gross profit',money(f.gross),f.gross<0?'bad':'good')}${row('Expenses',money(f.exp))}${row(f.net<0?'NET LOSS':'NET PROFIT',money(f.net),f.net<0?'bad':'good')}</div>
+  <div class="card"><h2>Books of original entry</h2><select id="bk" aria-label="Book">${Object.entries(BOOKS).map(([k,v])=>`<option value="${k}" ${k==book?'selected':''}>${v}</option>`).join('')}</select>
+  ${entries.map(l=>`<div class="row"><span>${esc(l.account)}<br><span class="mu">${l.entry_date} · ${esc(l.memo)}</span></span><b>${+l.debit?'Dr '+money(l.debit):'Cr '+money(l.credit)}</b></div>`).join('')||'<div class="mu">No entries.</div>'}</div>
+  <div class="card ${E.out.length?'alert':''}"><h2>Error finder</h2>${row('Total debits',money(E.dr))}${row('Total credits',money(E.cr))}
+  ${E.out.length?E.out.map(e=>`<div class="err"><b class="bad">${esc(e.problem)}</b><div class="mu">Now:<br>${e.have.map(esc).join('<br>')||'nothing'}<br>Should be:<br>${e.want.map(esc).join('<br>')||'removed'}</div><button data-fix="${esc(e.ref)}">Fix this entry</button></div>`).join(''):'<p class="good">✅ No errors found.</p>'}</div>`;
+  const cats=()=>$('c').innerHTML=CATS[$('t').value].map(x=>`<option>${x}</option>`).join('');
+  cats();$('t').onchange=cats;$('mo').onchange=e=>{month=e.target.value;render()};$('bk').onchange=e=>{book=e.target.value;render()};
+  $('f').onsubmit=e=>{e.preventDefault();const a=cents($('a').value)/100,qty=Math.max(1,+($('q_qty').value||1));if(!(a>0))return;run(()=>addTx({type:$('t').value,category:$('c').value,amount:a,qty,description:$('n').value.trim(),date:$('d').value},$('m').value),'Saved')};
+}
+
+function debtsView(){
+  const open=data.creditors_debtors.filter(d=>!d.is_paid),done=data.creditors_debtors.filter(d=>d.is_paid),plan=currentPlan();
+  $('main').innerHTML=`<form class="card" id="f"><h2>Add creditor or debtor</h2><select id="k"><option value="debtor">Debtor: customer owes me</option><option value="creditor">Creditor: I owe supplier</option></select><input id="n" placeholder="Name" required><input id="ph" type="tel" placeholder="Phone">${moneyInput('a')}<label>Due date<input id="u" type="date"></label><select id="o"><option value="">New credit</option><option value="1">Old debt</option></select><button class="p">Save</button></form>
+  <div class="card"><h2>Open (${open.length}/${plan.debts===Infinity?'∞':plan.debts})</h2>${open.map(d=>`<div class="row"><span><b>${esc(d.name)}</b><br><span class="mu">${d.type=='debtor'?'Owes you':'You owe'}${d.due_date?' · due '+d.due_date:''}</span></span><b>${money(d.amount)}</b></div><div class="seg">${methodSelect('m'+d.id)}<button class="p" data-paid="${d.id}">Mark Paid</button>${isOwner()?`<button data-deldebt="${d.id}">Delete</button>`:''}</div>`).join('')||'<div class="mu">No open debts.</div>'}</div>
+  <div class="card"><h2>Cleared</h2>${done.map(d=>row('✅ '+esc(d.name),money(d.amount))).join('')||'<div class="mu">None yet.</div>'}</div>`;
+  $('f').onsubmit=e=>{e.preventDefault();if(open.length>=plan.debts)return toast(`Your ${plan.name} plan allows up to ${plan.debts} open debts.`);const a=cents($('a').value)/100;if(!(a>0))return;run(()=>addDebt({type:$('k').value,name:$('n').value.trim(),phone:$('ph').value.trim()||null,amount:a,due_date:$('u').value||null},!!$('o').value),'Saved')};
+}
+
+const TYPES=['Barbershop','Grocery store','Restaurant','Salon','Hardware shop','Retail shop','Other'];
+function profileForm(){
+  const p=data.profile||{},L=lines().filter(l=>l.ref=='open'),v=a=>balance(a,L)||'';
+  const meta=store.get('gibot-signup-meta')||{};
+  const types=TYPES.includes(p.business_type)||!p.business_type?TYPES:[p.business_type,...TYPES];
+  const curCode=p.currency||meta.currency||'ZMW';
+  const cc=p.country||meta.country||'ZM';
+  return `<form class="card" id="pf"><h2>Business profile</h2><label>Business name<input id="bn" value="${esc(p.business_name)}" required></label><label>Branch name<input id="br" value="${esc(p.branch_name||'Main Branch')}" required></label><label>Business type<select id="bt">${types.map(t=>`<option ${t==p.business_type?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Currency<select id="cu">${CURRENCIES.map(c=>`<option value="${c.code}" ${c.code===curCode?'selected':''}>${esc(c.name)} (${c.code}) ${c.symbol}</option>`).join('')}</select></label><label>Country<select id="co">${COUNTRIES.map(c=>`<option value="${c.cc}" ${c.cc===cc?'selected':''}>${esc(c.name)} ${c.flag}</option>`).join('')}</select></label><label>Phone number<input id="phn" type="tel" value="${esc(p.phone||meta.phone||'')}"></label><label>Business goals<textarea id="gl" rows="2">${esc(p.goals)}</textarea></label>
+  <label>Opening cash<input id="oc" type="number" step="0.01" min="0" value="${v('Cash')}"></label><label>Opening bank / mobile money<input id="ob" type="number" step="0.01" min="0" value="${v('Bank')}"></label><label>Value of stock and equipment at the start<input id="os" type="number" step="0.01" min="0" value="${v('Stock and equipment')}"></label>${isOwner()||!p.id?'<button class="p">Save profile</button>':'<div class="mu">Only the owner can edit profile & opening balances.</div>'}</form>`;
+}
+function wireProfile(){
+  const f=$('pf');if(!f)return;
+  if($('cu'))$('cu').onchange=e=>{
+    const code=e.target.value;
+    if(data.profile){data.profile.currency=code;store.set('gibot-currency',code)}
+    const meta=store.get('gibot-signup-meta')||{};meta.currency=code;store.set('gibot-signup-meta',meta);
+    if(data.profile&&data.profile.id)run(()=>update('business_profile',data.profile.id,{currency:code}),'Currency set to '+code);
+    else render();
+  };
+  f.onsubmit=e=>{e.preventDefault();
+    const p={business_name:$('bn').value.trim(),branch_name:$('br').value.trim()||'Main Branch',business_type:$('bt').value,currency:$('cu').value,country:$('co').value,phone:$('phn').value.trim(),goals:$('gl').value.trim()};
+    const open=[['Cash','oc'],['Bank','ob'],['Stock and equipment','os']].flatMap(([acc,id])=>{const a=cents($(id).value)/100;return a>0?pair('general_journal',lines().find(l=>l.ref=='open')?.entry_date||today(),acc,'Capital',a,'Opening balance','open'):[]});
+    run(async()=>{const old=lines().filter(l=>l.ref=='open');if(open.length)await insert('books_of_entry',open);for(const l of old)await remove('books_of_entry',l.id);data.profile?await update('business_profile',data.profile.id,p):await insert('business_profile',p)},'Profile saved')};
+}
+function profileView(first){$('title').textContent='GIBOT';$('main').innerHTML=(first?'<p>Welcome! Set up your business to begin.</p>':'')+profileForm()+'<button data-out="1">Sign out</button>';wireProfile()}
+
+const calLink=t=>{const f=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,''),a=new Date(t.due_datetime);return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.title)+'&dates='+f(a)+'/'+f(new Date(+a+18e5))};
+function supplierList(){
+  const q=supSearch.toLowerCase();
+  const list=data.suppliers.filter(s=>(!supType||s.business_type==supType)&&[s.name,s.location,s.notes].join(' ').toLowerCase().includes(q));
+  return list.map(s=>{const n=String(s.phone||'').replace(/[^\d+]/g,''),wa=n.replace(/^\+/,'').replace(/^0/,'260');
+    return `<div class="row"><span><b>${esc(s.name)}</b><br><span class="mu">${esc(s.business_type)} · ${esc(s.location)}<br>${esc(s.phone)} ${esc(s.notes)}</span><br>${n?`<a href="tel:${n}">Call</a> · <a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a> · `:''}<a href="#" data-edsup="${s.id}">Edit</a></span>${isOwner()?`<button class="s" data-delsup="${s.id}">Delete</button>`:''}</div>`}).join('')||'<div class="mu">No suppliers found.</div>';
+}
+function paymentGateHtml(targetKey){
+  const target=PLANS[targetKey]||PLANS.starter;
+  const approved=hasApprovedPayment(targetKey);
+  const existing=(data.payments||[]).filter(p=>p.plan_key===targetKey);
+  const latest=existing[0];
+  const pending=existing.find(p=>p.status==='pending');
+  const statusLabel=s=>s==='approved'?'✅ Approved':s==='rejected'?'❌ Rejected':'⏳ Waiting for approval';
+  return `
+  <div class="card alert" id="payGate">
+    <div class="row" style="border:0;padding:0">
+      <h2>Pay to unlock ${target.name} (${planPrice(targetKey)})</h2>
+      <button type="button" class="s" id="closePayGate">✕</button>
+    </div>
+    <div class="mu">Upgrades are locked until payment is verified. Pay using the QR code or number below, then submit your reference. Your plan changes only after the payment is approved.</div>
+    <div class="pay-box">
+      <div><b>Pay Number:</b> <code>${PAYMENT_PHONE}</code> <button type="button" class="s" id="copyPayPhone">Copy</button></div>
+      <div class="mu">Scan QR code:</div>
+      <img class="qr-img" src="${esc(PAYMENT_QR_SRC)}" alt="Payment QR Code" onerror="this.style.display='none'">
+    </div>
+    ${approved
+      ? `<div class="good" style="margin-top:8px">✅ Payment approved for ${target.name}. Your plan is active.</div>`
+      : pending
+        ? `<div class="mu" style="margin-top:8px">⏳ Your payment proof <b>${esc(pending.reference_code)}</b> is waiting for approval. You will see the plan change here once it is approved.</div>`
+        : `<form id="payProofForm">
+            <label>Payment reference / transaction ID<input id="payRef" placeholder="e.g. TXN-984321" required></label>
+            <button type="submit" class="p">Submit payment for verification</button>
+          </form>`
+    }
+    <div style="margin-top:10px"><button type="button" class="s" id="refreshPayStatus">↻ Refresh my status</button></div>
+    ${existing.length?`<div style="margin-top:10px"><div class="mu"><b>Your payment requests</b></div>${existing.map(p=>`<div class="row"><span><b>${esc(p.reference_code)}</b><br><span class="mu">${esc(p.plan_key)} · ${new Date(p.created_at).toLocaleString()}${p.review_note?' · '+esc(p.review_note):''}</span></span><span class="mu">${statusLabel(p.status)}</span></div>`).join('')}</div>`:''}
+  </div>`;
+}
+function adminPaymentsHtml(){
+  if(!data.isAdmin)return '';
+  const list=data.pendingPayments||[];
+  return `<div class="card">
+    <h2>Payment approvals (admin)</h2>
+    <div class="mu">Confirm the money was received before approving. Approving changes the business's plan immediately.</div>
+    ${list.length?list.map(p=>`<div class="row"><span><b>${esc(p.reference_code)}</b><br><span class="mu">${esc(p.plan_key)} · ${esc(p.amount_label||'')} · ${new Date(p.created_at).toLocaleString()}<br>Business: ${esc(p.business_id)}</span></span><span class="right"><button class="s" data-approve="${p.id}">Approve</button> <button class="s" data-reject="${p.id}">Reject</button></span></div>`).join(''):'<div class="mu">No pending payments.</div>'}
+  </div>`;
+}
+function moreView(){
+  const tasks=[...data.tasks].sort((a,b)=>a.is_completed-b.is_completed||new Date(a.due_datetime)-new Date(b.due_datetime));
+  const s=data.suppliers.find(x=>x.id==editSup)||{business_type:data.profile.business_type};
+  const supTypes=[...new Set([...TYPES,...data.suppliers.map(x=>x.business_type).filter(Boolean)])];
+  const pk=currentPlanKey(),plan=currentPlan();
+  $('main').innerHTML=`
+  <div class="card">
+    <h2>Branches (${data.branches.length}/${plan.branches})</h2>
+    <select id="bizSel">${data.branches.map(b=>`<option value="${b.id}" ${b.id==data.profile.id?'selected':''}>${esc(b.business_name||'GIBOT')} — ${esc(b.branch_name||'Main Branch')}</option>`).join('')}</select>
+    ${isOwner()&&data.branches.length<plan.branches?`<form id="brf" style="margin-top:8px"><input id="brName" placeholder="New branch name (e.g. Branch 2)" required><button class="p">+ Add branch</button></form>`:''}
+  </div>
+  <div class="card">
+    <h2>Plan & limits (Role: ${esc(data.role)})</h2>
+    <select id="planSel" ${isOwner()?'':'disabled'}>${Object.entries(PLANS).map(([k,v])=>`<option value="${k}" ${k==pk?'selected':''}>${v.name} (${planPrice(k)}) — ${v.aiMonth} AI/mo${k!=='free'?(hasApprovedPayment(k)?' · Paid':(data.payments||[]).some(p=>p.plan_key===k&&p.status==='pending')?' · Pending approval':' · Locked'):''}</option>`).join('')}</select>
+    <div class="mu" style="margin-top:8px">Stocks: ${plan.stocks===Infinity?'Unlimited':plan.stocks} · Debts: ${plan.debts===Infinity?'Unlimited':plan.debts} · Reminders: ${plan.reminders===Infinity?'Unlimited':plan.reminders} · Users: ${plan.users} · Branches: ${plan.branches}</div>
+  </div>
+  ${pendingUpgradePlan?paymentGateHtml(pendingUpgradePlan):''}
+  ${adminPaymentsHtml()}
+  <div class="card">
+    <h2>Team & staff (${data.members.length}/${plan.users} seats)</h2>
+    ${data.members.map(m=>`<div class="row"><span><b>${esc(m.email)}</b><br><span class="mu">${esc(m.role)} · ${esc(m.status)}</span></span>${isOwner()&&m.role!=='owner'?`<button class="s" data-delmem="${m.id}">Remove</button>`:''}</div>`).join('')||'<div class="mu">No team members listed.</div>'}
+    ${isOwner()?`<form id="invf"><input id="invEmail" type="email" placeholder="Staff email to invite" required ${data.members.length>=plan.users?'disabled':''}><button class="p" ${data.members.length>=plan.users?'disabled':''}>${data.members.length>=plan.users?'Seat limit reached':'Invite staff'}</button></form>`:''}
+  </div>
+  ${hasAuditPlan()?`<div class="card"><h2>Staff activity log</h2>${data.auditLog.map(a=>`<div class="row"><span><b>${esc(a.summary)}</b><br><span class="mu">${esc(a.actor_email)} · ${esc(a.entity)} ${esc(a.action)}</span></span><span class="mu">${new Date(a.created_at).toLocaleDateString()}</span></div>`).join('')||'<div class="mu">No activity logged yet.</div>'}</div>`:''}
+  <div class="card"><h2>Tasks and reminders (${tasks.length}/${plan.reminders===Infinity?'∞':plan.reminders})</h2><form id="tf"><input id="tt" placeholder="Task" required><input id="td" type="datetime-local" required><button class="p">Add task</button></form>
+  ${tasks.map(t=>`<div class="row"><span>${t.is_completed?'✅ ':''}${esc(t.title)}<br><span class="mu">${new Date(t.due_datetime).toLocaleString()}</span><br>${t.is_completed?'':`<a href="${calLink(t)}" target="_blank" rel="noopener">Add to phone calendar</a>`}</span><span class="right">${t.is_completed?'':`<button class="s" data-done="${t.id}">Done</button> `}${isOwner()?`<button class="s" data-deltask="${t.id}">Delete</button>`:''}</span></div>`).join('')}</div>
+  <div class="card"><h2>Supplier directory</h2><input id="sq" type="search" placeholder="Search name or location" value="${esc(supSearch)}"><select id="sf"><option value="">All business types</option>${supTypes.map(t=>`<option ${t==supType?'selected':''}>${esc(t)}</option>`).join('')}</select><div id="sl">${supplierList()}</div></div>
+  <form class="card" id="sp"><h2>${editSup?'Edit':'Add'} supplier</h2><input id="sn" placeholder="Supplier name" value="${esc(s.name)}" required><select id="st">${supTypes.map(t=>`<option ${t==s.business_type?'selected':''}>${esc(t)}</option>`).join('')}</select><input id="sh" type="tel" placeholder="Phone" value="${esc(s.phone)}"><input id="so" placeholder="Location" value="${esc(s.location)}"><input id="sm" placeholder="Notes" value="${esc(s.notes)}"><button class="p">Save supplier</button></form>
+  ${profileForm()}<div class="card"><div class="mu">Signed in as ${esc(session.email)}</div><button data-replay="1">Replay start-up animation</button><button data-out="1">Sign out</button></div>`;
+  wireProfile();
+  $('bizSel').onchange=async e=>{store.set('gibot-active-biz',e.target.value);await run(()=>{},'Switched branch')};
+  if($('brf'))$('brf').onsubmit=e=>{e.preventDefault();run(async()=>{const [created]=await insert('business_profile',{owner_id:session.userId,business_name:data.profile.business_name,branch_name:$('brName').value.trim(),business_type:data.profile.business_type,currency:data.profile.currency||'ZMW',plan:data.profile.plan||'free',goals:data.profile.goals||''});if(created?.id){store.set('gibot-active-biz',created.id);await writeAudit('branch','added',created.branch_name)}},'Branch added')};
+  $('planSel').onchange=async e=>{
+    const next=e.target.value;
+    if(next==='free'){
+      pendingUpgradePlan=null;
+      await run(()=>update('business_profile',data.profile.id,{plan:'free'}),'Switched to Free plan');
+      return;
+    }
+    if(next===pk){pendingUpgradePlan=null;render();return}
+    $('planSel').value=pk;
+    pendingUpgradePlan=next;
+    render();
+    $('payGate')?.scrollIntoView({behavior:'smooth'});
+    if(!hasApprovedPayment(next))toast(`Pay ${planPrice(next)} to ${PAYMENT_PHONE} or scan QR to unlock ${PLANS[next].name}.`);
+  };
+  if($('closePayGate'))$('closePayGate').onclick=()=>{pendingUpgradePlan=null;render()};
+  if($('copyPayPhone'))$('copyPayPhone').onclick=()=>{navigator.clipboard?.writeText(PAYMENT_PHONE);toast('Copied '+PAYMENT_PHONE)};
+  if($('refreshPayStatus'))$('refreshPayStatus').onclick=()=>run(()=>{},'Status refreshed');
+  document.querySelectorAll('[data-approve],[data-reject]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.approve||b.dataset.reject;
+    const decision=b.dataset.approve?'approved':'rejected';
+    if(decision==='approved'&&!confirm('Confirm the payment was received and activate this plan?'))return;
+    await run(async()=>{
+      await rest('rpc/approve_plan_payment','POST',{p_payment_id:id,p_decision:decision});
+    },decision==='approved'?'Payment approved — plan activated':'Payment rejected');
+  });
+  if($('payProofForm'))$('payProofForm').onsubmit=async e=>{
+    e.preventDefault();
+    const ref=$('payRef').value.trim();
+    if(!ref)return toast('Enter your payment reference.');
+    const planKey=pendingUpgradePlan;
+    await run(async()=>{
+      await insert('plan_payments',{
+        business_id:data.profile.id,
+        user_id:session.userId,
+        plan_key:planKey,
+        amount_label:planPrice(planKey),
+        payment_phone:PAYMENT_PHONE,
+        reference_code:ref,
+        status:'pending'
+      });
+    },'Payment proof submitted. Waiting for approval.');
+  };
+  if($('invf'))$('invf').onsubmit=e=>{e.preventDefault();const em=$('invEmail').value.trim().toLowerCase();run(async()=>{await insert('business_members',{business_id:data.profile.id,email:em,role:'staff',status:'invited'});await writeAudit('member','added',em)},'Staff invited')};
+  $('sq').oninput=e=>{supSearch=e.target.value;$('sl').innerHTML=supplierList()};
+  $('sf').onchange=e=>{supType=e.target.value;$('sl').innerHTML=supplierList()};
+  $('tf').onsubmit=e=>{e.preventDefault();if(tasks.length>=plan.reminders)return toast(`Reminder limit (${plan.reminders}) reached.`);run(()=>insert('tasks',{title:$('tt').value.trim(),due_datetime:new Date($('td').value).toISOString()}),'Task added')};
+  $('sp').onsubmit=e=>{e.preventDefault();const r={name:$('sn').value.trim(),business_type:$('st').value,phone:$('sh').value.trim(),location:$('so').value.trim(),notes:$('sm').value.trim()},id=editSup;run(async()=>{id?await update('suppliers',id,r):await insert('suppliers',r);editSup=null},'Supplier saved')};
+}
+
+/* ---------- AI chat ---------- */
+let chat=[],pending=null,attached=[],thinking=false,draft='',mood='',streamingReply='';
+const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ICON={plus:svg('<path d="M12 4v16M4 12h16"/>'),send:svg('<path d="M12 20V4M5 11l7-7 7 7"/>'),cam:svg('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),photo:svg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="15.5" cy="8.5" r="1.5"/><path d="M3 17l5-5 9 9"/>'),file:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/>')};
+const chips=()=>attached.map((f,i)=>`<div class="row"><span>${esc(f.name)}</span><button type="button" class="s" data-unattach="${i}">✖</button></div>`).join('');
+function setMood(m){mood=m;if($('face'))$('face').className='face '+m}
+function say(t){const v=window.speechSynthesis;if(!v)return;v.cancel();const u=new SpeechSynthesisUtterance(t);u.onstart=()=>setMood('talking');u.onend=u.onerror=()=>setMood('');v.speak(u)}
+function renderChatLog(){
+  const log=$('log');if(!log)return;
+  log.innerHTML=
+    chat.map(m=>`<div class="msg ${m.role}">${esc(m.content)}</div>`).join('')
+    +(streamingReply?`<div class="msg assistant live">${esc(streamingReply)}</div>`:'')
+    +(thinking&&!streamingReply?'<div class="msg">Thinking…</div>':'')
+    +(pending?`<div class="card"><h2>Check before saving</h2>${pending.map(e=>row(`${esc(e.kind.replace('_',' '))}${e.name?': '+esc(e.name):''}<br><span class="mu">${esc(e.description)} · x${e.qty||1} · ${e.date} · ${e.kind.startsWith('credit_')?'on credit':e.method}</span>`,money(e.amount))).join('')}<button class="p" data-confirm="1">✅ Save to books</button><button data-discard="1">Discard</button></div>`:'');
+  log.scrollTop=log.scrollHeight;
+}
+function sayTyped(text,onDone){
+  const v=window.speechSynthesis;
+  streamingReply='';
+  const words=String(text||'').split(/(\s+)/);
+  let i=0,timer=null,finished=false;
+  const finish=()=>{
+    if(finished)return;
+    finished=true;
+    clearInterval(timer);
+    streamingReply='';
+    setMood('');
+    chat.push({role:'assistant',content:text});
+    if(tab=='chat')chatView();
+    onDone?.();
+  };
+  setMood('talking');
+  timer=setInterval(()=>{
+    if(i>=words.length){clearInterval(timer);if(!v||!v.speaking)finish();return}
+    streamingReply+=words[i++];
+    renderChatLog();
+  },75);
+  if(v){
+    v.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.onend=u.onerror=finish;
+    v.speak(u);
+  }else{
+    setTimeout(finish,Math.min(6000,words.length*80+600));
+  }
+}
+function chatView(){
+  $('main').innerHTML=`<div class="stage"><div id="face" class="face ${mood}">${faceHTML}</div></div>
+  <div class="chips">${[['Business advice','Look at my figures. What should I improve, cut and do to sell more, and when?'],['Beat competitors',`Teach me practical strategies for a ${data.profile.business_type} to outperform local competitors in my market.`],['Cut costs','Where can I cut costs?']].map(x=>`<button class="s" data-ask="${esc(x[1])}">${x[0]}</button>`).join('')}</div>
+  <div id="log"></div>
+  <form id="cf" class="composer"><div id="ch">${chips()}</div><textarea id="q" rows="2" placeholder="Type to GIBOT">${esc(draft)}</textarea>
+  <div id="menu" hidden><button type="button" data-pick="inCam">${ICON.cam}Camera</button><button type="button" data-pick="inPhoto">${ICON.photo}Photos</button><button type="button" data-pick="inFile">${ICON.file}Files</button></div>
+  <div class="bar"><button type="button" id="plus">${ICON.plus}</button><span class="gap"></span><button class="send">${ICON.send}</button></div></form>`;
+  renderChatLog();
+  $('q').oninput=e=>draft=e.target.value;$('plus').onclick=()=>$('menu').hidden=!$('menu').hidden;$('face').onclick=()=>{window.speechSynthesis?.cancel();setMood('')};$('cf').onsubmit=e=>{e.preventDefault();ask($('q').value,true)};$('cf').scrollIntoView({block:'end'});
+}
+async function attach(files){
+  for(const f of files){if(attached.length>=4)break;try{
+    if(f.type.startsWith('image/')){const img=await createImageBitmap(f),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);attached.push({name:f.name,image:{type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}})}
+    else if(/\.(txt|csv|json|md)$/i.test(f.name))attached.push({name:f.name,text:(await f.text()).slice(0,15000)})
+  }catch{toast('Could not open '+f.name)}}
+  if($('ch'))$('ch').innerHTML=chips();
+}
+const KINDS=['sale','expense','stock_purchase','credit_sale','credit_purchase','receipt','payment'];
+function context(){
+  const p=position();
+  return `Business: ${JSON.stringify({name:data.profile.business_name,type:data.profile.business_type,currency:data.profile.currency,goals:data.profile.goals,plan:currentPlanKey()})}
+Today ${today()}. Month: ${JSON.stringify(figures(today().slice(0,7)))}. Position: ${JSON.stringify(p)}. Stock: ${JSON.stringify(data.stock.slice(-30))}`.slice(0,30000);
+}
+async function ask(q,spoken){
+  q=(q||'').trim();if(thinking||busy)return;if(!q&&attached.length)q='Read the attachment and record any transactions in it.';if(!q)return;
+  const plan=currentPlan();
+  if(aiUsedThisMonth()>=plan.aiMonth)return toast(`Monthly AI limit (${plan.aiMonth}) reached on ${plan.name}.`);
+  const files=attached,history=chat.slice(-6).map(m=>m.role+': '+m.content.slice(0,1500)).join('\n');
+  attached=[];draft='';pending=null;thinking=true;mood='thinking';chat.push({role:'user',content:q+files.map(f=>'\n📎 '+f.name).join('')});
+  if(tab=='chat')chatView();
+  const prompt=`You are GIBOT, a friendly bookkeeper and business adviser. Reply with ONLY JSON:
+{"reply":"","entries":[{"kind":"${KINDS.join('|')}","amount":0,"qty":1,"method":"cash|bank","name":"","description":"","date":"YYYY-MM-DD"}],"tasks":[{"title":"","date":"YYYY-MM-DD","time":"HH:MM"}]}
+${context()}\nHistory:\n${history}\nLatest message: ${q.slice(0,4000)}`;
+  let reply;
+  try{
+    const res=await fetch(GIBOT_FUNCTION_URL,{method:'POST',headers:{Authorization:'Bearer '+await token(),apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({prompt,images:files.filter(f=>f.image).map(f=>f.image)})});
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(d.error||'Error '+res.status);
+    bumpAiUsed();
+    if(data.profile?.id&&isOwner()){update('business_profile',data.profile.id,{questions_month:(+(data.profile.questions_month||0))+1}).catch(()=>{})}
+    const text=String(d.text||'');let out;
+    try{out=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{out={reply:text}}
+    reply=String(out.reply||'Please check this.');
+    const got=(out.entries||[]).map(e=>({kind:e.kind,amount:cents(e.amount)/100,qty:Math.max(1,+(e.qty||1)),method:e.method=='bank'?'bank':'cash',name:clean(e.name),description:clean(e.description),date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&e.date<=today()?e.date:today()}));
+    if(got.every(e=>KINDS.includes(e.kind)&&e.amount>0&&(!/credit|receipt|payment/.test(e.kind)||e.name)))pending=got.length?got:null;
+    for(const t of out.tasks||[]){const when=new Date(t.date+'T'+t.time);if(t.title&&when>new Date()){const [saved]=await insert('tasks',{title:String(t.title),due_datetime:when.toISOString()});data.tasks.push(saved)}}
+  }catch(e){reply='⚠️ '+e.message;attached=files;draft=q}
+  thinking=false;
+  if(spoken&&tab=='chat'){sayTyped(reply)}
+  else{mood='';chat.push({role:'assistant',content:reply});if(tab=='chat')chatView();if(spoken)say(reply)}
+}
+async function confirmEntries(){
+  const list=pending;if(!list||busy)return;pending=null;
+  const ok=await run(async()=>{
+    for(const e of list){
+      if(e.kind.startsWith('credit_'))await addDebt({type:e.kind=='credit_sale'?'debtor':'creditor',name:e.name,amount:e.amount},false,e.date);
+      else if(e.kind=='receipt'||e.kind=='payment'){
+        const want=e.kind=='receipt'?'debtor':'creditor';
+        const d=data.creditors_debtors.find(x=>!x.is_paid&&x.type==want&&String(x.name||'').toLowerCase()==String(e.name||'').toLowerCase());
+        if(d)await markPaid(d.id,e.method);
+        else await addTx({type:e.kind=='receipt'?'sale':'expense',category:'Other',amount:e.amount,qty:1,description:e.description||e.name,date:e.date},e.method);
+      }
+      else await addTx({type:e.kind=='sale'?'sale':'expense',category:e.kind=='sale'?'Sales':e.kind=='stock_purchase'?'Stock purchase':'Other',amount:e.amount,qty:Math.max(1,+(e.qty||1)),description:e.description||e.name,date:e.date},e.method);
+    }
+  },'Saved to your books ✅');
+  chat.push({role:'assistant',content:ok?'Saved to your books ✅':'Check Error Finder.'});render();
+}
+
+/* ---------- events, reminders, start ---------- */
+let armed=null,splashTimer,faceHTML='';
+function splash(){const s=$('splash');s.innerHTML=`<div class="logo">${logoHTML}</div><div class="mu">Tap to skip</div>`;s.hidden=false;clearTimeout(splashTimer);splashTimer=setTimeout(()=>s.hidden=true,3600);s.onclick=()=>s.hidden=true}
+function setTheme(m){document.documentElement.dataset.mode=m;store.set('gibot-theme',m);$('theme').textContent=m=='dark'?'☀️ Light':'🌙 Dark'}
+const reminded=new Set();
+function checkTasks(){for(const t of data.tasks)if(session&&!t.is_completed&&!reminded.has(t.id)&&new Date(t.due_datetime)<=new Date()){reminded.add(t.id);beepAlert();toast('⏰ '+t.title);say('Reminder. '+t.title);navigator.vibrate?.(500)}}
+function onClick(ev){
+  const b=ev.target.closest('button,a[data-edsup]');if(!b)return;const s=b.dataset;
+  const sure=()=>{if(armed===b)return true;armed=b;b.textContent='Tap again';return false};
+  if(s.tab){tab=s.tab;render();if(tab!='chat')scrollTo(0,0)}
+  else if(s.period){
+    if(s.period=='annually'&&!currentPlan().annual)return toast(`Annual chart unlocks on Growth (${planPrice('growth')}) & Pro (${planPrice('pro')}).`);
+    period=s.period;render();
+  }
+  else if(s.speriod){stockPeriod=s.speriod;render()}
+  else if(s.alerttest)requestAlertPermission().then(()=>checkLowStockAlerts(true));
+  else if(s.csv)exportCsv();
+  else if(s.receipt)exportReceipt();
+  else if(s.skedit){editStockId=s.skedit;render();$('sfm')?.scrollIntoView({behavior:'smooth'})}
+  else if(s.skadj){
+    const [id,d]=s.skadj.split(':');
+    const item=data.stock.find(x=>x.id==id);if(!item)return;
+    const delta=+d;
+    const nextQty=Math.max(0,(+item.qty||0)+delta);
+    run(async()=>{
+      try{
+        await update('stock_items',id,{qty:nextQty,updated_at:new Date().toISOString()});
+        await writeAudit('stock',delta>0?'restocked':'deducted',`${item.name} ${delta>0?'+1':'-1'} → ${nextQty}`);
+      }
+      catch{const next=data.stock.map(x=>x.id==id?{...x,qty:nextQty}:x);store.set('gibot-stock',next);data.stock=next}
+    });
+  }
+  else if(s.skdel){if(sure())run(async()=>{const item=data.stock.find(x=>x.id==s.skdel);try{await remove('stock_items',s.skdel);if(item)await writeAudit('stock','deleted',item.name)}catch{const next=data.stock.filter(x=>x.id!=s.skdel);store.set('gibot-stock',next);data.stock=next}if(editStockId==s.skdel)editStockId=null},'Deleted')}
+  else if(s.delmem){if(sure())run(async()=>{const m=data.members.find(x=>x.id==s.delmem);await remove('business_members',s.delmem);if(m)await writeAudit('member','deleted',m.email)},'Member removed')}
+  else if(s.tip)toast(s.tip);
+  else if(s.ask){tab='chat';render();ask(s.ask,true)}
+  else if(s.confirm)confirmEntries();
+  else if(s.discard){pending=null;render()}
+  else if(s.pick){$('menu').hidden=true;$(s.pick).click()}
+  else if(s.unattach){attached.splice(+s.unattach,1);$('ch').innerHTML=chips()}
+  else if(s.paid){const m=$('m'+s.paid).value;run(()=>markPaid(s.paid,m),'Marked paid.')}
+  else if(s.fix)run(()=>repair(s.fix),'Entry fixed');
+  else if(s.done)run(()=>update('tasks',s.done,{is_completed:true}));
+  else if(s.deltask){if(sure())run(()=>remove('tasks',s.deltask))}
+  else if(s.delsup){if(sure())run(()=>remove('suppliers',s.delsup))}
+  else if(s.edsup){ev.preventDefault();editSup=s.edsup;render();$('sp').scrollIntoView()}
+  else if(s.deltx){if(sure())run(async()=>{const tx=data.transactions.find(x=>x.id==s.deltx);await removeRef('tx:'+s.deltx);await remove('transactions',s.deltx);if(tx){await adjustStockForTx(tx,-1);await writeAudit(tx.type==='sale'?'sale':'expense','deleted',`${tx.description||tx.category} (x${tx.qty||1}): ${money(tx.amount)}`)}},'Deleted')}
+  else if(s.deldebt){if(sure())run(async()=>{const d=data.creditors_debtors.find(x=>x.id==s.deldebt);await removeRef('debt:'+s.deldebt);await removeRef('pay:'+s.deldebt);await remove('creditors_debtors',s.deldebt);if(d)await writeAudit('debt','deleted',`${d.name}: ${money(d.amount)}`)},'Deleted')}
+  else if(s.replay)splash();
+  else if(s.out)signOut();
+}
+document.addEventListener('DOMContentLoaded',async()=>{
+  const img=(k,c,style='')=>`<img alt="" class="${c}" src="${IMG[k]}" style="${style}">`;
+  logoHTML=img('border','border')+img('head','head')+img('earL','earL')+img('earR','earR')+img('eyes','eye')+img('mouth','mouth')+img('swoosh','swoosh')+img('spark','spark')+['g','i','b','o','t'].map((k,i)=>img(k,'L',`animation-delay:${1.7+i*.12}s!important`)).join('');
+  faceHTML='<div class="in">'+img('head','')+img('earL','')+img('earR','')+img('eyes','eye2')+img('mouth','mouth2')+'</div>';
+  $('mini').innerHTML=faceHTML;
+  setTheme(store.get('gibot-theme')||'dark');
+  $('theme').onclick=()=>setTheme(document.documentElement.dataset.mode=='dark'?'light':'dark');
+  document.addEventListener('click',onClick);
+  for(const id of ['inCam','inPhoto','inFile'])$(id).onchange=async e=>{await attach([...e.target.files]);e.target.value=''};
+  splash();setInterval(checkTasks,20000);
+  refreshRates().then(changed=>{if(changed&&session&&data.profile)render()});
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+  if(session){try{await loadAll();render();checkTasks();checkLowStockAlerts()}catch(e){$('main').innerHTML=`<div class="card alert">Could not load your records: ${esc(e.message)}<button class="p" onclick="location.reload()">Try again</button><button data-out="1">Sign out</button></div>`}}
+  else render();
+});
+let logoHTML='';
+/* ---------- logo pictures (do not edit) ---------- */
+const SHAPES={
+border:"M76 67 61 82 42 106 20 147 6 194 0 246 1 1005 8 1051 24 1101 42 1135 68 1169 104 1201 148 1227 197 1244 223 1249 257 1252 1012 1251 1059 1243 1100 1229 1146 1203 1180 1174 1195 1157 1212 1133 1234 1088 1247 1040 1253 984 1252 232 1245 185 1233 147 1217 116 1201 93 1186 76 1153 48 1129 33 1108 23 1057 7 1000 0 238 1 190 8 149 21 110 41ZM94 86 124 63 164 43 212 30 250 26 976 25 1039 30 1086 42 1115 55 1135 67 1152 80 1173 100 1195 129 1213 166 1224 210 1228 249 1228 984 1221 1041 1205 1091 1192 1116 1179 1135 1149 1167 1124 1186 1089 1205 1047 1219 1006 1225 258 1226 214 1221 190 1215 163 1205 124 1183 87 1151 59 1113 41 1074 31 1037 26 998 26 240 32 194 44 156 56 132 66 117Z",
+head:"M649 84 634 80 619 80 599 86 589 92 578 103 568 122 566 145 573 165 588 182 611 193 611 240 609 242 559 244 510 251 458 266 424 281 397 298 367 326 348 352 332 385 322 417 316 455 316 502 325 551 342 592 359 617 384 640 396 648 423 661 469 673 517 678 575 678 621 675 711 662 792 644 873 618 890 609 906 594 923 563 931 537 935 514 937 491 936 452 931 420 925 398 906 355 889 330 869 309 844 290 815 274 775 259 739 250 686 243 644 242 642 240 642 193 657 186 673 173 679 165 686 147 686 128 680 111 666 94ZM363 434 376 405 388 389 403 374 427 357 445 348 473 338 522 329 580 325 678 325 742 330 786 339 808 347 840 365 865 388 880 411 889 433 895 467 894 501 886 536 878 554 868 569 858 580 840 594 824 603 801 612 778 618 745 623 668 628 588 628 498 622 451 612 417 597 400 585 378 560 365 533 358 503 357 466Z",
+earL:"M313 375 277 381 263 387 247 398 235 410 226 423 218 441 213 465 215 507 222 530 232 548 243 561 262 575 276 581 303 586 314 586 304 564 302 563 292 528 288 497 288 459 295 414 299 402 304 396Z",
+earR:"M939 372 938 373 951 399 957 416 964 458 964 498 961 523 957 542 939 584 940 586 952 583 983 569 1003 556 1017 543 1027 527 1033 510 1037 487 1037 464 1034 444 1029 429 1016 408 1004 396 977 380 961 375Z",
+eyes:"M689 476 690 487 697 495 703 497 712 496 721 488 726 477 739 464 752 458 768 457 777 459 793 469 801 478 808 491 818 498 828 498 832 496 839 486 839 478 836 469 819 443 801 429 773 419 747 420 734 424 719 432 700 451ZM414 479 414 486 419 495 428 499 436 498 446 490 453 477 464 466 480 458 495 457 504 459 515 465 525 475 533 490 541 496 550 497 556 495 562 489 564 484 564 476 561 466 551 448 538 435 519 424 501 419 482 419 472 421 445 434 426 453 418 467Z",
+mouth:"M566 525 567 537 579 554 599 567 618 572 641 571 660 564 676 552 687 535 687 525 680 519 673 519 657 527 638 532 609 531 593 526 580 519 572 519Z",
+swoosh:"M1186 394 1175 374 1156 355 1130 340 1106 332 1075 327 1035 326 993 330 957 337 1021 338 1056 344 1080 352 1101 364 1116 379 1123 392 1127 411 1126 423 1118 447 1096 489 1081 511 1070 524 1033 559 1004 580 975 597 947 611 901 630 822 658 719 682 536 711 190 751 284 754 409 753 529 747 616 739 725 725 801 711 878 692 928 676 992 649 1046 619 1088 589 1135 545 1168 501 1183 472 1189 453 1192 432 1191 412Z",
+spark:"M1048 203 1029 187 1016 186 1008 189 921 279 919 283 919 293 921 297 930 304 943 303 1043 237 1048 232 1052 222 1052 213ZM928 137 912 131 900 131 891 135 883 144 856 244 856 254 862 262 869 265 875 265 885 260 941 165 942 155 939 146Z",
+g:"M105 841 93 862 84 887 81 903 81 927 90 956 97 967 114 983 127 990 145 995 315 996 319 992 357 868 355 866 221 866 217 871 205 911 272 912 273 916 265 940 261 944 179 943 173 941 160 930 156 922 154 910 156 894 161 879 170 864 186 849 205 840 217 838 347 838 352 831 366 790 202 789 183 791 159 798 141 807 128 816Z",
+i:"M473 791 406 792 376 908 352 991 354 996 419 996 422 994 474 797Z",
+b:"M510 792 506 798 457 994 459 996 620 996 636 993 653 987 672 975 681 966 691 950 696 935 697 919 695 910 687 897 670 887 690 875 697 868 705 854 708 843 708 828 702 813 689 801 665 793ZM538 943 547 913 614 913 619 915 625 922 625 930 622 936 616 942 609 945 540 945ZM558 866 563 842 566 839 627 839 630 840 637 849 634 859 629 864 622 867Z",
+o:"M758 815 742 831 731 850 710 929 711 952 718 970 725 979 743 991 760 996 863 997 893 990 916 977 929 965 938 953 945 938 967 855 967 838 964 825 957 813 950 806 934 797 915 793 814 793 787 799ZM806 845 818 840 884 840 891 843 897 850 898 860 881 924 877 933 869 941 860 945 792 945 780 936 778 921 788 879 795 858Z",
+t:"M1184 794 992 794 990 796 980 834 980 841 1039 843 998 995 1000 997 1065 997 1069 994 1075 977 1110 844 1112 842 1171 841 1174 837 1185 799Z"
+};
+const IMG={};
+for(const k in SHAPES)IMG[k]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="420" height="420"><path fill="#fff" fill-rule="evenodd" d="'+SHAPES[k]+'"/></svg>');
+</script>
+<style>
+:root{--bg:#0b0d10;--card:#161a20;--tx:#f2f4f7;--mu:#98a2b3;--ln:#2a313c;--ac:#38d6c4;--on:#04211d;--good:#4ade80;--bad:#ff6b6b}
+[data-mode=light]{--bg:#f4f6f8;--card:#fff;--tx:#101418;--mu:#5b6573;--ln:#dde2e8;--ac:#0f766e;--on:#fff;--good:#15803d;--bad:#c62828}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+body.busy main{opacity:.6;pointer-events:none}
+header{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}
+header b{flex:1;font-size:18px}
+main{max-width:520px;margin:auto;padding:14px 14px 100px}
+a{color:var(--ac)}h2{font-size:16px;margin:0 0 8px}.mu{color:var(--mu);font-size:13px}.big{font-size:30px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.alert{border:2px solid var(--bad)}.good{color:var(--good)}.bad{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.two .card{margin:0}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:11px;width:100%;margin-top:8px}
+button{background:var(--card);font-weight:600;cursor:pointer}button.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+button.s{width:auto;margin:0;padding:6px 10px;font-size:13px}button.locked{opacity:.5}
+label{display:block;font-size:13px;color:var(--mu);margin-top:10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.right{text-align:right}
+.err{border-top:1px solid var(--ln);padding:10px 0}
+.seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.seg>*{flex:1;min-width:68px;text-transform:capitalize}
+.bars{display:flex;align-items:flex-end;gap:4px}.bars .col{flex:1;border:0;background:none;padding:0;font-size:11px;font-weight:400;color:var(--mu)}
+.bars span{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:110px}.bars i{width:40%;background:var(--good);border-radius:3px 3px 0 0}.bars i+i{background:var(--bad)}
+.trend{width:100%;height:125px;color:var(--mu);margin-top:6px}
+.meter{height:8px;background:var(--bg);border-radius:999px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--ac)}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--ln)}
+.pay-box{margin-top:10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--ln);display:grid;gap:8px}
+.qr-img{display:block;max-width:210px;width:100%;border-radius:10px;background:#fff;padding:6px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln);z-index:3;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;margin:0;border-radius:0;padding:8px 2px;font-size:11px;color:var(--mu)}nav button.on{color:var(--ac)}nav span{display:block;font-size:20px}
+.toast{position:fixed;left:14px;right:14px;bottom:84px;z-index:8;background:var(--card);border:1px solid var(--ac);border-radius:14px;padding:14px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:14px;margin:8px 0;max-width:88%;width:fit-content;background:var(--card);border:1px solid var(--ln)}
+.msg.user{margin-left:auto;background:var(--ac);color:var(--on)}
+.msg.live{border-style:dashed;opacity:.95}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.composer{border:1px solid var(--ln);border-radius:28px;background:var(--card);padding:10px;margin-top:10px;scroll-margin-bottom:90px}
+.composer textarea{border:0;margin:0;background:none;resize:none;outline:0}
+.bar{display:flex;align-items:center;gap:8px}.gap{flex:1}
+.bar button{width:46px;height:46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.bar .send{background:var(--tx);color:var(--bg)}.bar .on{background:var(--bad);color:#fff}
+#menu button{display:flex;align-items:center;gap:16px;border:0;text-align:left}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stage{display:flex;justify-content:center}
+.face{position:relative;width:134px;height:98px;border-radius:50%;animation:float 3s ease-in-out infinite}
+.face .in{position:absolute;inset:0;overflow:hidden}.face img{position:absolute;width:200px;left:-34px;top:-12px}
+.face .eye2{transform-origin:50% 36.7%;animation:blink 4s infinite}.face .mouth2{transform-origin:50% 43.5%}
+.face.listening{animation:ring 1.2s infinite}.face.thinking{animation:tilt 1s infinite}.face.talking .mouth2{animation:talk .28s infinite}
+#mini{width:40px;height:30px;overflow:hidden}#mini .in{width:134px;height:98px;position:relative;overflow:hidden;transform:scale(.3);transform-origin:0 0}#mini img{position:absolute;width:200px;left:-34px;top:-12px}
+#splash{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.logo{position:relative;width:min(80vw,340px);aspect-ratio:1}.logo img{position:absolute;inset:0;width:100%;opacity:0;animation:.6s forwards}
+[data-mode=light] .logo img,[data-mode=light] .face img,[data-mode=light] #mini img{filter:invert(1)}
+.border{animation-name:fade!important}.head{animation:drop .6s .2s forwards!important}.earL{animation:fromL .6s .6s forwards!important}.earR{animation:fromR .6s .6s forwards!important}
+.eye{transform-origin:50% 37%;animation:fade .3s 1s forwards,blink2 .4s 2.5s!important}.mouth{animation:fade .5s 1.2s forwards!important}
+.swoosh{animation:wipe .7s 1.3s forwards!important}.spark{animation:drop .4s 1.9s forwards!important}.L{animation-name:rise!important}
+.modal-backdrop{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+.modal-card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.btn-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;padding:11px;font-weight:600}
+@keyframes fade{to{opacity:1}}@keyframes drop{from{opacity:0;transform:translateY(-30%)}to{opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(20%)}to{opacity:1}}
+@keyframes fromL{from{opacity:0;transform:translateX(-30%)}to{opacity:1}}@keyframes fromR{from{opacity:0;transform:translateX(30%)}to{opacity:1}}
+@keyframes wipe{from{opacity:1;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes blink{0%,92%,100%{transform:none}95%{transform:scaleY(.15)}}@keyframes blink2{50%{transform:scaleY(.15)}}
+@keyframes float{50%{transform:translateY(-5px)}}@keyframes ring{0%{box-shadow:0 0 0 0 var(--ac)}100%{box-shadow:0 0 0 22px transparent}}
+@keyframes tilt{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}@keyframes talk{50%{transform:scaleY(2)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="splash" role="img" aria-label="GIBOT starting"></div>
+<header><div id="mini"></div><b id="title">GIBOT</b><button class="s" id="theme"></button></header>
+<main id="main"><p class="mu">Loading…</p></main>
+<nav id="nav" hidden></nav>
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inPhoto" accept="image/*" multiple hidden>
+<input type="file" id="inFile" accept=".txt,.csv,.json,.md" multiple hidden>
+</body>
+</html>
