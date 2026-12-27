@@ -80,10 +80,12 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.app_admins a
-    where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-  );
+  select
+    coalesce(auth.role(), '') = 'service_role'
+    or exists (
+      select 1 from public.app_admins a
+      where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    );
 $$;
 
 grant execute on function public.is_app_admin() to authenticated;
