@@ -295,3 +295,8 @@ update public.business_profile
 -- select column_name from information_schema.columns
 --   where table_schema='public' and table_name='business_profile'
 --     and column_name in ('currency','country','phone_prefix','phone');
+
+-- Keep user_plans.plan in sync with the app's plan keys (free/starter/growth/pro).
+alter table public.user_plans drop constraint if exists user_plans_plan_check;
+alter table public.user_plans add constraint user_plans_plan_check
+  check (plan in ('free','starter','growth','pro'));
