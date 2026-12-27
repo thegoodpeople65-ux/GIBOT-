@@ -857,6 +857,12 @@ function moreView(){
   const supTypes=[...new Set([...TYPES,...data.suppliers.map(x=>x.business_type).filter(Boolean)])];
   const pk=currentPlanKey(),plan=currentPlan();
   $('main').innerHTML=`
+  <div class="card" id="apkCard">
+    <h2>Get the GIBOT Android app</h2>
+    <div class="mu">Install GIBOT on your phone. The app loads the same live GIBOT site, so your data stays in sync.</div>
+    <a class="p" href="https://github.com/thegoodpeople65-ux/GIBOT-/releases/latest/download/gibot.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px">⬇ Download APK</a>
+    <div class="mu" style="margin-top:6px">Or open <a href="https://github.com/thegoodpeople65-ux/GIBOT-/releases/latest" target="_blank" rel="noopener">the latest release</a> in your browser.</div>
+  </div>
   <div class="card">
     <h2>Branches (${data.branches.length}/${plan.branches})</h2>
     <select id="bizSel">${data.branches.map(b=>`<option value="${b.id}" ${b.id==data.profile.id?'selected':''}>${esc(b.business_name||'GIBOT')} — ${esc(b.branch_name||'Main Branch')}</option>`).join('')}</select>

@@ -1,0 +1,16 @@
+{
+  "name": "gibot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GIBOT Business Assistant - Android shell (Capacitor) loading https://gibot.netlify.app",
+  "scripts": {
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

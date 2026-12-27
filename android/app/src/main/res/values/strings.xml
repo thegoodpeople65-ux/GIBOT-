@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GIBOT</string>
+    <string name="title_activity_main">GIBOT</string>
+    <string name="package_name">com.gibot.app</string>
+    <string name="custom_url_scheme">com.gibot.app</string>
+</resources>

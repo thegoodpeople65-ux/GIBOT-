@@ -1,0 +1,13 @@
+{
+  "appId": "com.gibot.app",
+  "appName": "GIBOT",
+  "webDir": "www",
+  "server": {
+    "url": "https://gibot.netlify.app",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
