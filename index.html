@@ -397,14 +397,22 @@ async function post(table,row,makeLines,idemKey){
   const raw=makeLines(row);
   const parsed=raw.map(l=>{const p=String(l.details||'').split(' | ');return{...l,account:p[0]}});
   validateLines(parsed);
-  const res=await rest('rpc/post_entry','POST',{
-    p_business_id:data.profile.id,
-    p_idempotency_key:key,
-    p_table:table,
-    p_row:row,
-    p_lines:raw
-  });
-  return res;
+  try{
+    return await rest('rpc/post_entry','POST',{
+      p_business_id:data.profile.id,
+      p_idempotency_key:key,
+      p_table:table,
+      p_row:row,
+      p_lines:raw
+    });
+  }catch(e){
+    // Until supabase_accounting.sql has been run, the RPC does not exist.
+    // Fall back to the old two-insert path so the app keeps working.
+    if(!/function|404|not found/i.test(String(e.message||'')))throw e;
+    await insert(table,row);
+    await insert('books_of_entry',raw);
+    return {status:'fallback'};
+  }
 }
 
 /* ---------- multi-item description splitter ---------- */
@@ -495,19 +503,29 @@ async function markPaid(id,method){
   if(!d||d.is_paid)return;
   const raw=payLines(d,method,today());
   validateLines(raw.map(l=>{const p=String(l.details||'').split(' | ');return{...l,account:p[0]}}));
-  await rest('rpc/mark_debt_paid','POST',{
-    p_business_id:data.profile.id,
-    p_debt_id:id,
-    p_idempotency_key:uid(),
-    p_lines:raw
-  });
+  try{
+    await rest('rpc/mark_debt_paid','POST',{
+      p_business_id:data.profile.id,
+      p_debt_id:id,
+      p_idempotency_key:uid(),
+      p_lines:raw
+    });
+  }catch(e){
+    if(!/function|404|not found/i.test(String(e.message||'')))throw e;
+    if(!lines().some(l=>l.ref=='pay:'+id))await insert('books_of_entry',raw);
+    await update('creditors_debtors',id,{is_paid:true,paid_at:new Date().toISOString()});
+  }
   await writeAudit('debt','paid',`${d.name}: ${money(d.amount)}`);
 }
 /* Void a posted entry: inserts reversing lines (audit trail intact) and
    marks the record voided. Nothing is deleted. */
 async function voidEntry(ref,reason){
-  const res=await rest('rpc/void_entry','POST',{p_business_id:data.profile.id,p_ref:ref,p_reason:reason||null});
-  return res;
+  try{
+    return await rest('rpc/void_entry','POST',{p_business_id:data.profile.id,p_ref:ref,p_reason:reason||null});
+  }catch(e){
+    if(!/function|404|not found/i.test(String(e.message||'')))throw e;
+    throw new Error('Voiding needs supabase_accounting.sql to be run in Supabase first.');
+  }
 }
 async function removeRef(ref){for(const l of lines().filter(l=>l.ref==ref))await remove('books_of_entry',l.id)}
 
