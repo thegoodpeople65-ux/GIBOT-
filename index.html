@@ -370,9 +370,41 @@ function position(){
   const startup=balance('Capital',L.filter(l=>l.ref=='open'));
   return{cash,bank,stock,owed,owe,assets,startup,pct:owe<=0?0:assets<=0?100:owe/assets*100};
 }
-async function post(table,row,makeLines){
-  await insert(table,row);
-  await insert('books_of_entry',makeLines(row));
+/* ---------- atomic posting boundary ----------
+   One RPC call = one database transaction: the business row and its
+   double-entry lines are inserted together or not at all. The
+   idempotency key is generated on the device when the user taps post;
+   a retry after a dropped connection returns the existing post. */
+const ACTIVE_ACCOUNTS=new Set(['Cash','Bank','Sales','Sales returns','Purchases','Purchases returns','Expenses','Debtors','Creditors','Capital','Drawings','Stock and equipment']);
+function validateLines(list){
+  if(!Array.isArray(list)||!list.length)throw new Error('Entry must have at least one line');
+  let dr=0,cr=0;
+  for(const l of list){
+    const acc=String(l.account||'').trim();
+    if(!acc)throw new Error('A line has no account');
+    if(!ACTIVE_ACCOUNTS.has(acc))throw new Error(`Account "${acc}" is not an active account`);
+    const d=cents(l.debit),c=cents(l.credit);
+    if(d<0||c<0)throw new Error('A line has a negative amount');
+    if(d>0&&c>0)throw new Error('A line has both debit and credit');
+    if(d===0&&c===0)throw new Error('A line has zero amount');
+    dr+=d;cr+=c;
+  }
+  if(dr!==cr)throw new Error(`Entry is not balanced: debits ${money(dr/100)} <> credits ${money(cr/100)}`);
+  if(dr<=0)throw new Error('Entry amount must be greater than zero');
+}
+async function post(table,row,makeLines,idemKey){
+  const key=idemKey||uid();
+  const raw=makeLines(row);
+  const parsed=raw.map(l=>{const p=String(l.details||'').split(' | ');return{...l,account:p[0]}});
+  validateLines(parsed);
+  const res=await rest('rpc/post_entry','POST',{
+    p_business_id:data.profile.id,
+    p_idempotency_key:key,
+    p_table:table,
+    p_row:row,
+    p_lines:raw
+  });
+  return res;
 }
 
 /* ---------- multi-item description splitter ---------- */
@@ -449,18 +481,33 @@ async function addTx(t,m){
   for(const item of items){
     const qty=Math.max(1,+(item.qty||1));
     const row={id:uid(),...item,qty};
-    await post('transactions',row,r=>txLines(r,m));
+    // Idempotency key generated on the device at tap time: a retry after a
+    // dropped connection returns the existing post instead of double posting.
+    const key=uid();
+    await post('transactions',row,r=>txLines(r,m),key);
     await adjustStockForTx(row,1);
     await writeAudit(item.type==='sale'?'sale':'expense','added',`${item.description||item.category} (x${qty}): ${money(item.amount)}`);
   }
 }
-const addDebt=(d,old,date=today())=>post('creditors_debtors',{id:uid(),...d},r=>debtLines(r,old,date));
+const addDebt=(d,old,date=today())=>post('creditors_debtors',{id:uid(),...d},r=>debtLines(r,old,date),uid());
 async function markPaid(id,method){
   const d=data.creditors_debtors.find(x=>x.id==id);
   if(!d||d.is_paid)return;
-  if(!lines().some(l=>l.ref=='pay:'+id))await insert('books_of_entry',payLines(d,method,today()));
-  await update('creditors_debtors',id,{is_paid:true,paid_at:new Date().toISOString()});
+  const raw=payLines(d,method,today());
+  validateLines(raw.map(l=>{const p=String(l.details||'').split(' | ');return{...l,account:p[0]}}));
+  await rest('rpc/mark_debt_paid','POST',{
+    p_business_id:data.profile.id,
+    p_debt_id:id,
+    p_idempotency_key:uid(),
+    p_lines:raw
+  });
   await writeAudit('debt','paid',`${d.name}: ${money(d.amount)}`);
+}
+/* Void a posted entry: inserts reversing lines (audit trail intact) and
+   marks the record voided. Nothing is deleted. */
+async function voidEntry(ref,reason){
+  const res=await rest('rpc/void_entry','POST',{p_business_id:data.profile.id,p_ref:ref,p_reason:reason||null});
+  return res;
 }
 async function removeRef(ref){for(const l of lines().filter(l=>l.ref==ref))await remove('books_of_entry',l.id)}
 
@@ -547,8 +594,8 @@ function findErrors(){
   const L=lines(),groups={},out=[];
   L.forEach(l=>(groups[l.ref||'line:'+l.id]??=[]).push(l));
   const expected={},moneyOf=g=>g?.some(l=>l.account=='Bank')?'bank':'cash';
-  data.transactions.forEach(t=>expected['tx:'+t.id]=txLines(t,moneyOf(groups['tx:'+t.id])).map(parse));
-  data.creditors_debtors.forEach(d=>{
+  data.transactions.filter(t=>!t.voided_at).forEach(t=>expected['tx:'+t.id]=txLines(t,moneyOf(groups['tx:'+t.id])).map(parse));
+  data.creditors_debtors.filter(d=>!d.voided_at).forEach(d=>{
     const g=groups['debt:'+d.id];
     expected['debt:'+d.id]=debtLines(d,g?.some(l=>l.account=='Capital'),g?.[0].entry_date||local(new Date(d.created_at||Date.now()))).map(parse);
     if(d.is_paid){const p=groups['pay:'+d.id];expected['pay:'+d.id]=payLines(d,moneyOf(p),p?.[0].entry_date||local(new Date(d.paid_at||Date.now()))).map(parse)}
@@ -556,6 +603,7 @@ function findErrors(){
   const key=l=>`${l.account}:${cents(l.debit)}:${cents(l.credit)}`;
   const show=l=>`${l.entry_date} ${l.account}: debit ${money(l.debit)}, credit ${money(l.credit)}`;
   for(const ref of new Set([...Object.keys(groups),...Object.keys(expected)])){
+    if(ref.startsWith('void:'))continue;
     const have=groups[ref]||[],want=expected[ref];
     const dr=sum(have,l=>l.debit),cr=sum(have,l=>l.credit),diff=Math.abs(cents(dr)-cents(cr));
     const match=want&&have.map(key).sort().join()==want.map(key).sort().join();
@@ -573,16 +621,18 @@ function findErrors(){
   }
   return{out,dr:sum(L,l=>l.debit),cr:sum(L,l=>l.credit)};
 }
+/* Repair = void/reverse, never silent mutation. The posted lines stay in
+   the books; reversing lines (ref 'void:<ref>') cancel them and the
+   record is marked voided, so the audit trail is intact. */
 async function repair(ref){
   const e=findErrors().out.find(x=>x.ref==ref);if(!e)return;
-  const g=lines().filter(l=>l.ref==ref),m=g.some(l=>l.account=='Bank')?'bank':'cash',[kind,id]=ref.split(':');
-  let fresh=null;
-  if(kind=='tx'){const t=data.transactions.find(x=>x.id==id);if(t)fresh=txLines(t,m)}
-  else{const d=data.creditors_debtors.find(x=>x.id==id);
-    if(d&&kind=='debt')fresh=debtLines(d,g.some(l=>l.account=='Capital'),g[0]?.entry_date||local(new Date(d.created_at)));
-    if(d&&kind=='pay'&&d.is_paid)fresh=payLines(d,m,g[0]?.entry_date||local(new Date(d.paid_at||Date.now())))}
-  if(fresh)await insert('books_of_entry',fresh);
-  for(const l of g)await remove('books_of_entry',l.id);
+  await voidEntry(ref,'repair: '+e.problem);
+}
+/* Read-only server-side integrity check (unbalanced, single-line,
+   orphaned, missing lines). Never writes. */
+async function serverIntegrity(){
+  const rows=await rest('rpc/check_integrity','POST',{p_business_id:data.profile.id});
+  return Array.isArray(rows)?rows:[];
 }
 
 /* ---------- app state and screens ---------- */
@@ -755,24 +805,26 @@ const CATS={sale:['Sales','Services','Purchase return'],expense:['Stock purchase
 function ledgerView(){
   month||=today().slice(0,7);
   const f=figures(month),E=findErrors(),entries=lines().filter(l=>l.book_type==book).sort((a,b)=>b.entry_date.localeCompare(a.entry_date)).slice(0,100);
-  const recent=[...data.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+  const recent=[...data.transactions].filter(t=>!t.voided_at).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
   $('main').innerHTML=`<form class="card" id="f"><h2>Log a sale or expense</h2><select id="t" aria-label="Type"><option value="sale">Sale (money in)</option><option value="expense">Expense (money out)</option></select><select id="c" aria-label="Category"></select>${moneyInput('a')}<input id="q_qty" type="number" min="1" step="1" value="1" placeholder="Quantity (units)" aria-label="Quantity">${methodSelect('m')}<input id="n" placeholder="Description (e.g. 3 cables at 100 each and 2 USB cables at 200)"><input id="d" type="date" value="${today()}" max="${today()}" required aria-label="Date"><button class="p">Save</button></form>
-  <div class="card"><h2>Recent</h2>${recent.map(t=>`<div class="row"><span>${esc(t.description||t.category||t.type)} <span class="mu">×${Math.max(1,+(t.qty||1))}</span><br><span class="mu">${t.date} · ${esc(t.category)}</span></span><span class="right"><b class="${t.type=='sale'?'good':'bad'}">${money(t.amount)}</b>${isOwner()?`<br><button class="s" data-deltx="${t.id}">Delete</button>`:''}</span></div>`).join('')||'<div class="mu">Nothing yet.</div>'}</div>
+  <div class="card"><h2>Recent</h2>${recent.map(t=>`<div class="row"><span>${esc(t.description||t.category||t.type)} <span class="mu">×${Math.max(1,+(t.qty||1))}</span><br><span class="mu">${t.date} · ${esc(t.category)}</span></span><span class="right"><b class="${t.type=='sale'?'good':'bad'}">${money(t.amount)}</b>${isOwner()?`<br><button class="s" data-deltx="${t.id}">Void</button>`:''}</span></div>`).join('')||'<div class="mu">Nothing yet.</div>'}</div>
   <div class="card"><h2>Monthly Profit and Loss</h2><input type="month" id="mo" value="${month}" aria-label="Month">
   ${row('Sales',money(f.sales))}${row('Less sales returns',money(f.salesRet))}${row('Net sales',money(f.netSales))}${row('Purchases',money(f.purch))}${row('Less purchases returns',money(f.purchRet))}${row('Gross profit',money(f.gross),f.gross<0?'bad':'good')}${row('Expenses',money(f.exp))}${row(f.net<0?'NET LOSS':'NET PROFIT',money(f.net),f.net<0?'bad':'good')}</div>
   <div class="card"><h2>Books of original entry</h2><select id="bk" aria-label="Book">${Object.entries(BOOKS).map(([k,v])=>`<option value="${k}" ${k==book?'selected':''}>${v}</option>`).join('')}</select>
   ${entries.map(l=>`<div class="row"><span>${esc(l.account)}<br><span class="mu">${l.entry_date} · ${esc(l.memo)}</span></span><b>${+l.debit?'Dr '+money(l.debit):'Cr '+money(l.credit)}</b></div>`).join('')||'<div class="mu">No entries.</div>'}</div>
   <div class="card ${E.out.length?'alert':''}"><h2>Error finder</h2>${row('Total debits',money(E.dr))}${row('Total credits',money(E.cr))}
-  ${E.out.length?E.out.map(e=>`<div class="err"><b class="bad">${esc(e.problem)}</b><div class="mu">Now:<br>${e.have.map(esc).join('<br>')||'nothing'}<br>Should be:<br>${e.want.map(esc).join('<br>')||'removed'}</div><button data-fix="${esc(e.ref)}">Fix this entry</button></div>`).join(''):'<p class="good">✅ No errors found.</p>'}</div>`;
+  <div class="mu" id="srvCheck">Server integrity check: <button type="button" class="s" id="runSrvCheck">Run read-only check</button></div>
+  ${E.out.length?E.out.map(e=>`<div class="err"><b class="bad">${esc(e.problem)}</b><div class="mu">Now:<br>${e.have.map(esc).join('<br>')||'nothing'}<br>Should be:<br>${e.want.map(esc).join('<br>')||'removed'}</div><button data-fix="${esc(e.ref)}">Void &amp; reverse</button></div>`).join(''):'<p class="good">✅ No errors found.</p>'}</div>`;
   const cats=()=>$('c').innerHTML=CATS[$('t').value].map(x=>`<option>${x}</option>`).join('');
   cats();$('t').onchange=cats;$('mo').onchange=e=>{month=e.target.value;render()};$('bk').onchange=e=>{book=e.target.value;render()};
+  const sc=$('runSrvCheck');if(sc)sc.onclick=async()=>{const box=$('srvCheck');box.textContent='Checking…';try{const rows=await serverIntegrity();box.innerHTML=rows.length?rows.map(r=>`<div class="err"><b class="bad">${esc(r.problem)}</b><div class="mu">${esc(r.ref)}${r.detail?' · '+esc(r.detail):''}</div></div>`).join(''):'<span class="good">✅ Server integrity check: no anomalies.</span>'}catch(e){box.textContent='⚠️ '+e.message}};
   $('f').onsubmit=e=>{e.preventDefault();const a=cents($('a').value)/100,qty=Math.max(1,+($('q_qty').value||1));if(!(a>0))return;run(()=>addTx({type:$('t').value,category:$('c').value,amount:a,qty,description:$('n').value.trim(),date:$('d').value},$('m').value),'Saved')};
 }
 
 function debtsView(){
   const open=data.creditors_debtors.filter(d=>!d.is_paid),done=data.creditors_debtors.filter(d=>d.is_paid),plan=currentPlan();
   $('main').innerHTML=`<form class="card" id="f"><h2>Add creditor or debtor</h2><select id="k"><option value="debtor">Debtor: customer owes me</option><option value="creditor">Creditor: I owe supplier</option></select><input id="n" placeholder="Name" required><input id="ph" type="tel" placeholder="Phone">${moneyInput('a')}<label>Due date<input id="u" type="date"></label><select id="o"><option value="">New credit</option><option value="1">Old debt</option></select><button class="p">Save</button></form>
-  <div class="card"><h2>Open (${open.length}/${plan.debts===Infinity?'∞':plan.debts})</h2>${open.map(d=>`<div class="row"><span><b>${esc(d.name)}</b><br><span class="mu">${d.type=='debtor'?'Owes you':'You owe'}${d.due_date?' · due '+d.due_date:''}</span></span><b>${money(d.amount)}</b></div><div class="seg">${methodSelect('m'+d.id)}<button class="p" data-paid="${d.id}">Mark Paid</button>${isOwner()?`<button data-deldebt="${d.id}">Delete</button>`:''}</div>`).join('')||'<div class="mu">No open debts.</div>'}</div>
+  <div class="card"><h2>Open (${open.length}/${plan.debts===Infinity?'∞':plan.debts})</h2>${open.map(d=>`<div class="row"><span><b>${esc(d.name)}</b><br><span class="mu">${d.type=='debtor'?'Owes you':'You owe'}${d.due_date?' · due '+d.due_date:''}</span></span><b>${money(d.amount)}</b></div><div class="seg">${methodSelect('m'+d.id)}<button class="p" data-paid="${d.id}">Mark Paid</button>${isOwner()?`<button data-deldebt="${d.id}">Void</button>`:''}</div>`).join('')||'<div class="mu">No open debts.</div>'}</div>
   <div class="card"><h2>Cleared</h2>${done.map(d=>row('✅ '+esc(d.name),money(d.amount))).join('')||'<div class="mu">None yet.</div>'}</div>`;
   $('f').onsubmit=e=>{e.preventDefault();if(open.length>=plan.debts)return toast(`Your ${plan.name} plan allows up to ${plan.debts} open debts.`);const a=cents($('a').value)/100;if(!(a>0))return;run(()=>addDebt({type:$('k').value,name:$('n').value.trim(),phone:$('ph').value.trim()||null,amount:a,due_date:$('u').value||null},!!$('o').value),'Saved')};
 }
@@ -1099,13 +1151,13 @@ function onClick(ev){
   else if(s.pick){$('menu').hidden=true;$(s.pick).click()}
   else if(s.unattach){attached.splice(+s.unattach,1);$('ch').innerHTML=chips()}
   else if(s.paid){const m=$('m'+s.paid).value;run(()=>markPaid(s.paid,m),'Marked paid.')}
-  else if(s.fix)run(()=>repair(s.fix),'Entry fixed');
+  else if(s.fix)run(()=>repair(s.fix),'Entry voided & reversed');
   else if(s.done)run(()=>update('tasks',s.done,{is_completed:true}));
   else if(s.deltask){if(sure())run(()=>remove('tasks',s.deltask))}
   else if(s.delsup){if(sure())run(()=>remove('suppliers',s.delsup))}
   else if(s.edsup){ev.preventDefault();editSup=s.edsup;render();$('sp').scrollIntoView()}
-  else if(s.deltx){if(sure())run(async()=>{const tx=data.transactions.find(x=>x.id==s.deltx);await removeRef('tx:'+s.deltx);await remove('transactions',s.deltx);if(tx){await adjustStockForTx(tx,-1);await writeAudit(tx.type==='sale'?'sale':'expense','deleted',`${tx.description||tx.category} (x${tx.qty||1}): ${money(tx.amount)}`)}},'Deleted')}
-  else if(s.deldebt){if(sure())run(async()=>{const d=data.creditors_debtors.find(x=>x.id==s.deldebt);await removeRef('debt:'+s.deldebt);await removeRef('pay:'+s.deldebt);await remove('creditors_debtors',s.deldebt);if(d)await writeAudit('debt','deleted',`${d.name}: ${money(d.amount)}`)},'Deleted')}
+  else if(s.deltx){if(sure())run(async()=>{const tx=data.transactions.find(x=>x.id==s.deltx);await voidEntry('tx:'+s.deltx,'voided by user');if(tx){await adjustStockForTx(tx,-1);await writeAudit(tx.type==='sale'?'sale':'expense','voided',`${tx.description||tx.category} (x${tx.qty||1}): ${money(tx.amount)}`)}},'Voided & reversed')}
+  else if(s.deldebt){if(sure())run(async()=>{const d=data.creditors_debtors.find(x=>x.id==s.deldebt);await voidEntry('debt:'+s.deldebt,'voided by user');if(d)await writeAudit('debt','voided',`${d.name}: ${money(d.amount)}`)},'Voided & reversed')}
   else if(s.replay)splash();
   else if(s.out)signOut();
 }
